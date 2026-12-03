@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>הצעת דאטה מודלינג — Atelier Joinery Studio (Supabase)</title>
+<style>
+  :root {
+    --bg: #f7f3ee; --card: #fff; --ink: #2b2520; --muted: #6b6159; --line: #e4dbd1;
+    --accent: #a0522d; --accent-soft: #f3e6dc; --pk: #7a4a12; --fk: #2f5d8a; --ok: #2e6b3f; --warn: #8a5a00;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.6; }
+  main { max-width: 1120px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 1.9rem; margin: 0 0 4px; }
+  h2 { font-size: 1.35rem; margin: 40px 0 12px; padding-bottom: 6px; border-bottom: 2px solid var(--line); }
+  h3 { margin: 0 0 6px; font-size: 1.1rem; }
+  p.lead { color: var(--muted); margin: 0 0 16px; }
+  code, .mono { font-family: Consolas, "Courier New", monospace; direction: ltr; unicode-bidi: embed; }
+  .badge { display: inline-block; font-size: .78rem; padding: 1px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); margin-inline-start: 6px; vertical-align: middle; }
+  .badge.opt { background: #eef0f3; color: #4a5563; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); gap: 16px; }
+  .card { min-width: 0; overflow-x: auto; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+  .card p { margin: 4px 0 10px; color: var(--muted); font-size: .93rem; }
+  table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+  th, td { text-align: start; padding: 5px 6px; border-top: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; border-top: none; }
+  td.col { font-family: Consolas, monospace; direction: ltr; text-align: left; white-space: nowrap; }
+  td.type { font-family: Consolas, monospace; direction: ltr; text-align: left; color: var(--muted); }  .pk { color: var(--pk); font-weight: 700; }
+  .fk { color: var(--fk); font-weight: 700; }
+  table.essence { font-size: .92rem; min-width: 820px; }
+  table.essence td, table.essence th { padding: 8px; }
+  table.essence th { background: var(--accent-soft); color: var(--accent); }
+  table.essence tr:nth-child(odd) td { background: #fbf8f5; }
+  table.essence td.col { font-weight: 700; color: var(--pk); }
+  .diagram { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; overflow-x: auto; }
+  .diagram svg { display: block; min-width: 900px; width: 100%; height: auto; direction: ltr; }
+  ul.tight { margin: 6px 0; padding-inline-start: 20px; }
+  ul.tight li { margin: 3px 0; }
+  .q { background: var(--card); border: 1px solid var(--line); border-inline-start: 4px solid var(--accent); border-radius: 8px; padding: 12px 16px; margin: 10px 0; }
+  .q strong { display: block; margin-bottom: 4px; }
+  .q .rec { color: var(--ok); font-size: .92rem; }
+  .legend { font-size: .85rem; color: var(--muted); margin-top: 8px; }
+  .flow { counter-reset: s; list-style: none; padding: 0; }
+  .flow li { counter-increment: s; position: relative; padding: 6px 40px 6px 0; }
+  .flow li::before { content: counter(s); position: absolute; right: 0; top: 6px; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; text-align: center; font-size: .85rem; line-height: 26px; }
+  .note { background: #fff8e6; border: 1px solid #f0dca8; border-radius: 8px; padding: 10px 14px; color: var(--warn); font-size: .92rem; }
+</style>
+</head>
+<body>
+<main>
+
+<h1>הצעת דאטה מודלינג ל-Supabase</h1>
+<p class="lead">טיוטה ראשונה לדיון · מבוססת על PRD סעיף 8 ועל המודל הקנוני הקיים ב-<code>backend/app/schemas/design.py</code> · שום דבר עוד לא נבנה</p>
+
+<div class="note">זו הצעה בלבד. בסוף העמוד יש <strong>שאלות פתוחות</strong>. נעבור עליהן יחד בשאלה-תשובה, והתשובות יקבעו את הסכמה הסופית.</div>
+
+<h2>1. עקרונות מנחים</h2>
+<div class="grid">
+  <div class="card"><h3>העיצוב נשמר כ-JSON אחד, לא מפורק לטבלאות</h3><p>המודל הקנוני (ממדים, רכיבים, חומרים, דלתות) כבר מוגדר ב-Pydantic ומשמש לתלת-ממד, לולידציה ולסוכן ה-AI. לכן נשמור אותו כ-<code>jsonb</code> בטבלת גרסאות. אם נפרק אותו לטבלאות <code>components</code> ו-<code>materials</code>, ייווצרו שני מקורות אמת.</p></div>
+  <div class="card"><h3>גרסאות שלא משתנות</h3><p>כל שינוי שנשמר יוצר שורה חדשה ב-<code>design_versions</code>. הגרסה שהלקוח הגיש לעולם לא נדרסת (AC-09). הצעת מחיר, ולידציה ומסמכים מצביעים תמיד על גרסה מדויקת.</p></div>
+  <div class="card"><h3>הקטלוג נשאר בקוד</h3><p>לפי החלטה 09 אין טבלת קטלוג. כל גרסה שומרת <code>catalog_version</code> ו-<code>rule_version</code>, כדי שעיצוב ישן יישאר קריא גם אחרי שהקטלוג משתנה.</p></div>
+  <div class="card"><h3>הבקאנד הוא הלקוח היחיד של הדאטאבייס</h3><p>הדפדפן לא פונה ל-Supabase ישירות. FastAPI מחזיק את המפתחות, ו-RLS מופעל על כל הטבלאות כשכבת הגנה נוספת. לקוח אנונימי לא יכול לרשום ולשלוף בקשות של אחרים (AC-11).</p></div>
+</div>
+
+<h2>2. תרשים ישויות (ERD)</h2>
+<div class="diagram">
+<svg viewBox="0 0 1120 560" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="13">
+  <defs>
+    <marker id="many" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto-start-reverse">
+      <path d="M0 6 L11 0 M0 6 L11 6 M0 6 L11 12" stroke="#8a7d71" fill="none" stroke-width="1.3"/>
+    </marker>
+  </defs>
+  <g stroke="#8a7d71" stroke-width="1.6" fill="none">
+    <!-- designs 1-N design_versions -->
+    <line x1="680" y1="140" x2="680" y2="210" marker-end="url(#many)"/>
+    <!-- design_versions 1-N validation_results -->
+    <line x1="680" y1="350" x2="680" y2="410" marker-end="url(#many)"/>
+    <!-- design_versions 1-N design_artifacts -->
+    <line x1="790" y1="280" x2="880" y2="280" marker-end="url(#many)"/>
+    <!-- designs 1-N ai_proposals -->
+    <line x1="790" y1="80" x2="880" y2="80" marker-end="url(#many)"/>
+    <!-- design_versions 1-N quotation_requests (submitted) -->
+    <line x1="570" y1="280" x2="510" y2="280" marker-end="url(#many)"/>
+    <!-- quotation_requests 1-N staff_notes -->
+    <line x1="290" y1="250" x2="230" y2="250" marker-end="url(#many)"/>
+    <!-- quotation_requests 1-N quotations -->
+    <path d="M400 350 L400 470 L230 470" marker-end="url(#many)"/>
+    <!-- staff_profiles 1-N staff_notes -->
+    <line x1="120" y1="140" x2="120" y2="210" marker-end="url(#many)"/>
+    <!-- quotations N-1 design_versions -->
+    <path d="M230 500 L545 500 L545 330 L570 330" stroke-dasharray="5 4" marker-start="url(#many)"/>
+  </g>
+  <g font-size="11" fill="#6b6159">
+    <text x="688" y="180">versions</text>
+    <text x="688" y="385">validated by</text>
+    <text x="800" y="270">files</text>
+    <text x="800" y="70">AI proposals</text>
+    <text x="514" y="270">submitted</text>
+    <text x="240" y="240">notes</text>
+    <text x="410" y="462">quotes</text>
+    <text x="128" y="180">writes</text>
+    <text x="300" y="516">quote is based on exact version</text>
+  </g>
+
+  <!-- boxes -->
+  <g>
+    <rect x="10" y="20" width="220" height="120" rx="8" fill="#fff" stroke="#c9b8a6"/>
+    <rect x="10" y="20" width="220" height="30" rx="8" fill="#7a4a12"/><rect x="10" y="40" width="220" height="10" fill="#7a4a12"/>
+    <text x="120" y="40" fill="#fff" text-anchor="middle" font-weight="700">staff_profiles</text>
+    <text x="22" y="72">id → auth.users</text><text x="22" y="92">display_name</text><text x="22" y="112">is_active</text>
+
+    <rect x="10" y="210" width="220" height="120" rx="8" fill="#fff" stroke="#c9b8a6"/>
+    <rect x="10" y="210" width="220" height="30" rx="8" fill="#7a4a12"/><rect x="10" y="230" width="220" height="10" fill="#7a4a12"/>
+    <text x="120" y="230" fill="#fff" text-anchor="middle" font-weight="700">staff_notes</text>
+    <text x="22" y="262">request_id</text><text x="22" y="282">staff_id</text><text x="22" y="302">body</text>
+
+    <rect x="10" y="400" width="220" height="120" rx="8" fill="#fff" stroke="#c9b8a6"/>
+    <rect x="10" y="400" width="220" height="30" rx="8" fill="#7a4a12"/><rect x="10" y="420" width="220" height="10" fill="#7a4a12"/>
+    <text x="120" y="420" fill="#fff" text-anchor="middle" font-weight="700">quotations</text>
+    <text x="22" y="452">request_id, version_id</text><text x="22" y="472">amount, currency</text><text x="22" y="492">status, sent_at</text>
+
+    <rect x="290" y="210" width="220" height="140" rx="8" fill="#fff" stroke="#c9b8a6"/>
+    <rect x="290" y="210" width="220" height="30" rx="8" fill="#a0522d"/><rect x="290" y="230" width="220" height="10" fill="#a0522d"/>
+    <text x="400" y="230" fill="#fff" text-anchor="middle" font-weight="700">quotation_requests</text>
+    <text x="302" y="262">reference (QR-2026-0001)</text><text x="302" y="282">submitted_version_id</text><text x="302" y="302">name, phone, email</text><text x="302" y="322">status</text>
+
+    <rect x="570" y="20" width="220" height="120" rx="8" fill="#fff" stroke="#c9b8a6"/>
+    <rect x="570" y="20" width="220" height="30" rx="8" fill="#a0522d"/><rect x="570" y="40" width="220" height="10" fill="#a0522d"/>
+    <text x="680" y="40" fill="#fff" text-anchor="middle" font-weight="700">designs</text>
+    <text x="582" y="72">state (draft/submitted)</text><text x="582" y="92">draft (jsonb), expires_at</text><text x="582" y="112">session_token_hash</text>
+
+    <rect x="570" y="210" width="220" height="140" rx="8" fill="#fff" stroke="#c9b8a6"/>
+    <rect x="570" y="210" width="220" height="30" rx="8" fill="#a0522d"/><rect x="570" y="230" width="220" height="10" fill="#a0522d"/>
+    <text x="680" y="230" fill="#fff" text-anchor="middle" font-weight="700">design_versions</text>
+    <text x="582" y="262">design_id, revision</text><text x="582" y="282">design (jsonb)</text><text x="582" y="302">catalog/rule/schema ver.</text><text x="582" y="322">author_kind, created_by</text>
+
+    <rect x="570" y="410" width="220" height="110" rx="8" fill="#fff" stroke="#c9b8a6"/>
+    <rect x="570" y="410" width="220" height="30" rx="8" fill="#5b6b78"/><rect x="570" y="430" width="220" height="10" fill="#5b6b78"/>
+    <text x="680" y="430" fill="#fff" text-anchor="middle" font-weight="700">validation_results</text>
+    <text x="582" y="462">version_id, rule_version</text><text x="582" y="482">passed</text><text x="582" y="502">issues (jsonb)</text>
+
+    <rect x="880" y="210" width="220" height="120" rx="8" fill="#fff" stroke="#c9b8a6"/>
+    <rect x="880" y="210" width="220" height="30" rx="8" fill="#5b6b78"/><rect x="880" y="230" width="220" height="10" fill="#5b6b78"/>
+    <text x="990" y="230" fill="#fff" text-anchor="middle" font-weight="700">design_artifacts</text>
+    <text x="892" y="262">version_id, kind</text><text x="892" y="282">storage_path</text><text x="892" y="302">(PDF / image / BOM)</text>
+
+    <rect x="880" y="20" width="220" height="120" rx="8" fill="#fff" stroke="#c9b8a6" stroke-dasharray="6 4"/>
+    <rect x="880" y="20" width="220" height="30" rx="8" fill="#9aa3ad"/><rect x="880" y="40" width="220" height="10" fill="#9aa3ad"/>
+    <text x="990" y="40" fill="#fff" text-anchor="middle" font-weight="700">ai_proposals (optional)</text>
+    <text x="892" y="72">design_id, base_revision</text><text x="892" y="92">operations (jsonb)</text><text x="892" y="112">state</text>
+  </g>
+</svg>
+</div>
+<p class="legend">חום כהה: צוות ועבודה פנימית · חום: ליבת העיצוב והבקשות · אפור: נתונים נגזרים · מקווקו: טבלה שעדיין לא הוחלט אם צריך · המזלג בקצה הקו מסמן "רבים".</p>
+
+<h2>3. מהות כל טבלה</h2>
+<p class="lead">מה כל טבלה מייצגת בעולם האמיתי, למה היא נחוצה, מתי נוצרת בה שורה ומי כותב אליה.</p>
+<div class="card" style="overflow-x:auto">
+<table class="essence">
+  <tr><th>טבלה</th><th>מה היא מייצגת</th><th>למה צריך אותה</th><th>מתי נוצרת שורה</th><th>מי כותב</th></tr>
+  <tr><td class="col">designs</td><td>ארון אחד, ה"תיק" שמחזיק את הטיוטה ואת כל הגרסאות שלו</td><td>שומרת את הטיוטה של הלקוח בזמן העבודה, כך שאפשר לחזור אליה גם אחרי סגירת הדפדפן. אחרי ההגשה היא מצביעה על הגרסה העדכנית</td><td>כשלקוח מתחיל לעצב (יצירת טיוטה), או כשאיש צוות יוצר עיצוב מאפס</td><td>הבקאנד, בעקבות פעולת לקוח או צוות</td></tr>
+  <tr><td class="col">design_versions</td><td>תמונת מצב מלאה של הארון בנקודת זמן: ממדים, רכיבים, חומרים ודלתות</td><td>היסטוריה מלאה. מה שהלקוח הגיש לא נדרס, והצעת מחיר נשענת על גרסה מדויקת</td><td>בכל שמירה: הגשה של לקוח, עריכה של צוות, או אישור של הצעת AI</td><td>הבקאנד. אחרי הכתיבה השורה לא משתנה</td></tr>
+  <tr><td class="col">quotation_requests</td><td>פנייה של לקוח לקבלת הצעת מחיר: מי פנה, על איזה עיצוב, ובאיזה שלב הטיפול</td><td>הלב של תהליך העבודה של הנגרייה, והמקום היחיד שבו נשמרים פרטי קשר</td><td>כשהלקוח לוחץ "שלח בקשה" והעיצוב עובר ולידציה</td><td>הלקוח (דרך הבקאנד). הצוות מעדכן סטטוס</td></tr>
+  <tr><td class="col">validation_results</td><td>"תעודת בדיקה" של מנוע החוקים לגרסה מסוימת: עברה או לא, ואילו בעיות נמצאו</td><td>מוכיחה שגרסה נבדקה ומול אילו חוקים. מוצגת לצוות ונכנסת ל-PDF</td><td>בהגשה ובכל שמירה של גרסה על ידי הצוות</td><td>הבקאנד בלבד (המנוע הדטרמיניסטי)</td></tr>
+  <tr><td class="col">design_artifacts</td><td>הקבצים שהופקו מגרסה: PDF, תמונות תלת-ממד ו-BOM</td><td>מקשרת כל קובץ לגרסה המדויקת שממנה נוצר. הקובץ עצמו נמצא ב-Storage</td><td>אחרי הגשה, כשהמסמכים מופקים (וגם בהפקה חוזרת)</td><td>הבקאנד בלבד</td></tr>
+  <tr><td class="col">staff_profiles</td><td>איש צוות בנגרייה</td><td>מבדילה בין "משתמש מחובר" ל"איש צוות מורשה", ומאפשרת להשבית בלי למחוק היסטוריה</td><td>כשמוסיפים עובד (ידנית, אין הרשמה עצמית)</td><td>מנהל המערכת, ידנית</td></tr>
+  <tr><td class="col">staff_notes</td><td>הערה מקצועית פנימית על בקשה</td><td>תיעוד שיקולים בין אנשי הצוות. הלקוח לא רואה אותן</td><td>כשאיש צוות כותב הערה</td><td>צוות</td></tr>
+  <tr><td class="col">quotations</td><td>הצעת מחיר שהצוות הכין ידנית ללקוח</td><td>מחיר, תנאים וסטטוס, צמודים לגרסת העיצוב שעליה התמחור מבוסס. לבקשה אחת יכולות להיות כמה הצעות</td><td>כשאיש צוות מכין הצעה (טיוטה), ומתעדכנת כשהיא נשלחת</td><td>צוות</td></tr>
+  <tr><td class="col">ai_proposals</td><td>הצעת שינוי שהסוכן החכם הציע (לא הוחלט אם לשמור)</td><td>רק לסטטיסטיקה (אחוז אישור, עלות) או לביקורת. בלעדיה ההצעות חיות בדפדפן</td><td>כשהסוכן מחזיר הצעה</td><td>הבקאנד</td></tr>
+</table>
+</div>
+
+<h2>4. הטבלאות לפרטים</h2>
+<p class="legend"><span class="pk">PK</span> מפתח ראשי · <span class="fk">FK</span> מפתח זר · כל המזהים <code>uuid default gen_random_uuid()</code> · כל הזמנים <code>timestamptz default now()</code></p>
+
+<div class="grid">
+
+<div class="card">
+  <h3><code>designs</code><span class="badge">ליבה</span></h3>
+  <p>ה"תיק" של ארון אחד. כל עוד העיצוב בשלב טיוטה, המצב הנוכחי נשמר כאן וניתן לעדכון. בהגשה הוא הופך לגרסה קבועה ב-<code>design_versions</code>.</p>
+  <table>
+    <tr><th>עמודה</th><th>טיפוס</th><th>הערה</th></tr>
+    <tr><td class="col"><span class="pk">id</span></td><td class="type">uuid</td><td>זהה ל-<code>design_id</code> ב-JSON</td></tr>
+    <tr><td class="col">state</td><td class="type">enum</td><td><code>draft</code> / <code>submitted</code></td></tr>
+    <tr><td class="col">draft</td><td class="type">jsonb null</td><td>המצב הנוכחי של הטיוטה, נדרס בכל שמירה אוטומטית</td></tr>
+    <tr><td class="col">draft_revision</td><td class="type">int</td><td>מונה שמונע דריסה בין שני טאבים (409 בהתנגשות)</td></tr>
+    <tr><td class="col">session_token_hash</td><td class="type">text null</td><td>hash של טוקן הסשן האנונימי. הטוקן עצמו נמצא רק בדפדפן</td></tr>
+    <tr><td class="col">expires_at</td><td class="type">timestamptz null</td><td>תוקף הטיוטה. נמחקת אוטומטית אם לא הוגשה</td></tr>
+    <tr><td class="col"><span class="fk">current_version_id</span></td><td class="type">uuid null</td><td>→ design_versions (מתמלא מההגשה והלאה)</td></tr>
+    <tr><td class="col">origin</td><td class="type">enum</td><td><code>customer</code> / <code>staff</code></td></tr>
+    <tr><td class="col">created_at, updated_at</td><td class="type">timestamptz</td><td></td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h3><code>design_versions</code><span class="badge">ליבה</span></h3>
+  <p>שורה לכל גרסה שנשמרה, שלא משתנה אחרי הכתיבה (טריגר חוסם UPDATE ו-DELETE).</p>
+  <table>
+    <tr><th>עמודה</th><th>טיפוס</th><th>הערה</th></tr>
+    <tr><td class="col"><span class="pk">id</span></td><td class="type">uuid</td><td></td></tr>
+    <tr><td class="col"><span class="fk">design_id</span></td><td class="type">uuid</td><td>→ designs</td></tr>
+    <tr><td class="col">revision</td><td class="type">int</td><td><code>unique(design_id, revision)</code>, מונע עריכות מתנגשות</td></tr>
+    <tr><td class="col"><span class="fk">parent_version_id</span></td><td class="type">uuid null</td><td>הגרסה שממנה נגזרה (היסטוריה ו-undo)</td></tr>
+    <tr><td class="col">design</td><td class="type">jsonb</td><td>המודל הקנוני המלא, אחרי ולידציה ב-Pydantic</td></tr>
+    <tr><td class="col">schema_version</td><td class="type">int</td><td></td></tr>
+    <tr><td class="col">catalog_version</td><td class="type">text</td><td>למשל <code>example-v1</code></td></tr>
+    <tr><td class="col">author_kind</td><td class="type">enum</td><td><code>customer</code> / <code>staff</code> / <code>ai_approved</code></td></tr>
+    <tr><td class="col"><span class="fk">created_by</span></td><td class="type">uuid null</td><td>→ staff_profiles (null ללקוח)</td></tr>
+    <tr><td class="col">created_at</td><td class="type">timestamptz</td><td></td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h3><code>quotation_requests</code><span class="badge">ליבה</span></h3>
+  <p>הבקשה שהלקוח שולח. מכילה את פרטי הקשר (מידע אישי) ומצביעה על הגרסה שהוגשה.</p>
+  <table>
+    <tr><th>עמודה</th><th>טיפוס</th><th>הערה</th></tr>
+    <tr><td class="col"><span class="pk">id</span></td><td class="type">uuid</td><td></td></tr>
+    <tr><td class="col">reference</td><td class="type">text unique</td><td>מספר קריא ללקוח ולצוות</td></tr>
+    <tr><td class="col"><span class="fk">design_id</span></td><td class="type">uuid</td><td>→ designs</td></tr>
+    <tr><td class="col"><span class="fk">submitted_version_id</span></td><td class="type">uuid</td><td>→ design_versions, לא משתנה</td></tr>
+    <tr><td class="col">customer_name</td><td class="type">text</td><td><code>check(length ≤ 120)</code></td></tr>
+    <tr><td class="col">phone</td><td class="type">text</td><td>מנורמל בבקאנד</td></tr>
+    <tr><td class="col">email</td><td class="type">text</td><td><code>check</code> בסיסי של פורמט</td></tr>
+    <tr><td class="col">customer_notes</td><td class="type">text null</td><td>"דרישות נוספות"</td></tr>
+    <tr><td class="col">status</td><td class="type">enum</td><td><code>new → under_review → quoted → closed</code></td></tr>
+    <tr><td class="col">idempotency_key</td><td class="type">text unique</td><td>שליחה כפולה לא יוצרת בקשה כפולה</td></tr>
+    <tr><td class="col">submitted_at, updated_at</td><td class="type">timestamptz</td><td></td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h3><code>validation_results</code><span class="badge">נגזר</span></h3>
+  <p>תוצאת מנוע החוקים לגרסה מסוימת: תמיד בהגשה, וגם בכל שמירה של הצוות.</p>
+  <table>
+    <tr><th>עמודה</th><th>טיפוס</th><th>הערה</th></tr>
+    <tr><td class="col"><span class="pk">id</span></td><td class="type">uuid</td><td></td></tr>
+    <tr><td class="col"><span class="fk">design_version_id</span></td><td class="type">uuid</td><td>→ design_versions</td></tr>
+    <tr><td class="col">rule_version</td><td class="type">text</td><td></td></tr>
+    <tr><td class="col">passed</td><td class="type">bool</td><td>אין שגיאות חוסמות</td></tr>
+    <tr><td class="col">issues</td><td class="type">jsonb</td><td>[{rule_id, severity, component_ids, message}]</td></tr>
+    <tr><td class="col">created_at</td><td class="type">timestamptz</td><td></td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h3><code>design_artifacts</code><span class="badge">נגזר</span></h3>
+  <p>מצביעים לקבצים ב-Supabase Storage (באקט פרטי). הקובץ עצמו לא נשמר בדאטאבייס.</p>
+  <table>
+    <tr><th>עמודה</th><th>טיפוס</th><th>הערה</th></tr>
+    <tr><td class="col"><span class="pk">id</span></td><td class="type">uuid</td><td></td></tr>
+    <tr><td class="col"><span class="fk">design_version_id</span></td><td class="type">uuid</td><td>→ design_versions</td></tr>
+    <tr><td class="col">kind</td><td class="type">enum</td><td><code>pdf</code> / <code>image</code> / <code>bom</code></td></tr>
+    <tr><td class="col">storage_path</td><td class="type">text</td><td><code>artifacts/{design}/{rev}/…</code></td></tr>
+    <tr><td class="col">content_type, size_bytes</td><td class="type">text, int</td><td></td></tr>
+    <tr><td class="col">created_at</td><td class="type">timestamptz</td><td></td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h3><code>staff_profiles</code><span class="badge">צוות</span></h3>
+  <p>הרחבה של <code>auth.users</code> של Supabase Auth. רק מי שיש לו כאן שורה עם <code>is_active</code> הוא איש צוות.</p>
+  <table>
+    <tr><th>עמודה</th><th>טיפוס</th><th>הערה</th></tr>
+    <tr><td class="col"><span class="pk fk">id</span></td><td class="type">uuid</td><td>= auth.users.id</td></tr>
+    <tr><td class="col">display_name</td><td class="type">text</td><td></td></tr>
+    <tr><td class="col">is_active</td><td class="type">bool</td><td>השבתה בלי למחוק היסטוריה</td></tr>
+    <tr><td class="col">created_at</td><td class="type">timestamptz</td><td></td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h3><code>staff_notes</code><span class="badge">צוות</span></h3>
+  <p>הערות מקצועיות פנימיות על בקשה. הלקוח לא רואה אותן.</p>
+  <table>
+    <tr><th>עמודה</th><th>טיפוס</th><th>הערה</th></tr>
+    <tr><td class="col"><span class="pk">id</span></td><td class="type">uuid</td><td></td></tr>
+    <tr><td class="col"><span class="fk">request_id</span></td><td class="type">uuid</td><td>→ quotation_requests</td></tr>
+    <tr><td class="col"><span class="fk">staff_id</span></td><td class="type">uuid</td><td>→ staff_profiles</td></tr>
+    <tr><td class="col">body</td><td class="type">text</td><td></td></tr>
+    <tr><td class="col">created_at</td><td class="type">timestamptz</td><td></td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h3><code>quotations</code><span class="badge">צוות</span></h3>
+  <p>הצעת מחיר ידנית. תמיד מצביעה על הגרסה שעליה המחיר מבוסס.</p>
+  <table>
+    <tr><th>עמודה</th><th>טיפוס</th><th>הערה</th></tr>
+    <tr><td class="col"><span class="pk">id</span></td><td class="type">uuid</td><td></td></tr>
+    <tr><td class="col"><span class="fk">request_id</span></td><td class="type">uuid</td><td>→ quotation_requests</td></tr>
+    <tr><td class="col"><span class="fk">design_version_id</span></td><td class="type">uuid</td><td>→ design_versions</td></tr>
+    <tr><td class="col">amount</td><td class="type">numeric(12,2)</td><td>לעולם לא float</td></tr>
+    <tr><td class="col">currency</td><td class="type">char(3)</td><td><code>ILS</code></td></tr>
+    <tr><td class="col">includes_vat</td><td class="type">bool</td><td></td></tr>
+    <tr><td class="col">valid_until</td><td class="type">date null</td><td></td></tr>
+    <tr><td class="col">terms</td><td class="type">text null</td><td>תנאים מסחריים</td></tr>
+    <tr><td class="col">status</td><td class="type">enum</td><td><code>draft / sent / accepted / declined / expired</code></td></tr>
+    <tr><td class="col">sent_at, delivery_channel, delivery_ref</td><td class="type">…</td><td>נכתבים רק אחרי אישור מספק המשלוח</td></tr>
+    <tr><td class="col"><span class="fk">created_by</span></td><td class="type">uuid</td><td>→ staff_profiles</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h3><code>ai_proposals</code><span class="badge opt">לא הוחלט</span></h3>
+  <p>היום ההצעות של ה-AI חיות רק בדפדפן. צריך את הטבלה רק אם רוצים מעקב (אחוז אישור, עלות) או סוכן בצד הצוות עם היסטוריה.</p>
+  <table>
+    <tr><th>עמודה</th><th>טיפוס</th><th>הערה</th></tr>
+    <tr><td class="col"><span class="pk">id</span></td><td class="type">uuid</td><td></td></tr>
+    <tr><td class="col"><span class="fk">design_id</span></td><td class="type">uuid</td><td>→ designs</td></tr>
+    <tr><td class="col">base_revision</td><td class="type">int</td><td>לזיהוי הצעה שכבר לא עדכנית</td></tr>
+    <tr><td class="col">operations</td><td class="type">jsonb</td><td>הפעולות המוצעות, מאותו טיפוס שמשמש לפעולות ידניות</td></tr>
+    <tr><td class="col">state</td><td class="type">enum</td><td><code>pending / approved / rejected / stale</code></td></tr>
+    <tr><td class="col">model, tokens_in, tokens_out</td><td class="type">text, int</td><td>מעקב עלויות</td></tr>
+  </table>
+</div>
+
+</div>
+
+<h2>5. מה בכוונה לא נכנס לדאטאבייס</h2>
+<ul class="tight">
+  <li><strong>הקטלוג</strong> (חומרים, תבניות, אביזרים, מגבלות): נשאר בקוד ב-<code>app/catalog</code>, לפי החלטה 09.</li>
+  <li><strong>היסטוריית undo של טיוטה</strong>: נשמר רק המצב האחרון של הטיוטה, ו-undo נשאר בדפדפן. גרסאות קבועות נוצרות רק מההגשה והלאה.</li>
+  <li><strong>מצב תצוגה</strong> (מצלמה, דלתות פתוחות או מוסתרות): לא שייך לגיאומטריה (FR-03).</li>
+  <li><strong>הגדרות נגישות</strong>: נשמרות ב-<code>localStorage</code> במכשיר.</li>
+  <li><strong>טבלת רכיבים מפורקת</strong>: לא בשלב הזה. אם יידרשו שאילתות כמו "כמה מגירות הוזמנו החודש", אפשר להוסיף view או אינדקס על ה-jsonb.</li>
+</ul>
+
+<h2>6. זרימות מרכזיות</h2>
+<div class="grid">
+  <div class="card">
+    <h3>טיוטת לקוח</h3>
+    <ol class="flow">
+      <li>הלקוח מתחיל לעצב. הבקאנד יוצר שורה ב-<code>designs</code> (<code>state=draft</code>) ומחזיר טוקן סשן אקראי פעם אחת בלבד. בדאטאבייס נשמר רק ה-hash שלו.</li>
+      <li>הדפדפן שומר את הטוקן ב-<code>localStorage</code> ושולח אותו בכל בקשה. בלי הטוקן אי אפשר לגשת לטיוטה, גם אם יודעים את ה-id שלה.</li>
+      <li>כל שינוי מאושר נשמר אוטומטית (עם השהיה קצרה): <code>UPDATE designs SET draft=…, draft_revision+1</code>, ורק אם ה-revision תואם.</li>
+      <li>כל פעילות מאריכה את <code>expires_at</code> ל-30 יום מעכשיו. job של pg_cron מוחק טיוטות שפג תוקפן ולא הוגשו.</li>
+      <li>בטיוטה אין מידע אישי. פרטי קשר נאספים רק בהגשה.</li>
+    </ol>
+  </div>
+  <div class="card">
+    <h3>הגשת בקשה (טרנזקציה אחת)</h3>
+    <ol class="flow">
+      <li>הבקאנד מאמת את הטוקן, מוודא את הטיוטה עם Pydantic ומריץ ולידציה מחדש.</li>
+      <li><code>INSERT design_versions</code> (revision 1, <code>author_kind=customer</code>), ו-<code>UPDATE designs SET state=submitted, draft=null, session_token_hash=null</code>.</li>
+      <li><code>INSERT validation_results</code>. אם <code>passed=false</code>, הבקשה נחסמת.</li>
+      <li><code>INSERT quotation_requests</code> עם <code>idempotency_key</code>.</li>
+      <li>COMMIT. אחרי זה: יצירת PDF, תמונות ו-BOM, העלאה ל-Storage ו-<code>INSERT design_artifacts</code>. אם השלב הזה נכשל, אפשר לנסות שוב בלי לאבד את הבקשה.</li>
+    </ol>
+  </div>
+  <div class="card">
+    <h3>עריכה של הצוות</h3>
+    <ol class="flow">
+      <li>הצוות פותח את הבקשה. העורך נטען מ-<code>designs.current_version_id</code>.</li>
+      <li>שמירה יוצרת <code>design_versions</code> חדשה עם <code>revision+1</code> ו-<code>author_kind=staff</code>.</li>
+      <li>אם בינתיים מישהו אחר שמר, <code>unique(design_id, revision)</code> נכשל והבקאנד מחזיר 409.</li>
+      <li><code>submitted_version_id</code> לא זז, כך שהמקור של הלקוח נשמר.</li>
+      <li>הצעת מחיר נוצרת על גרסה מסוימת, שהצוות בוחר במפורש.</li>
+    </ol>
+  </div>
+</div>
+
+<h2>7. אבטחה ופרטיות ב-Supabase</h2>
+<ul class="tight">
+  <li><strong>RLS מופעל על כל הטבלאות.</strong> אין policies לתפקיד <code>anon</code>, כך שגם אם ה-anon key ידלוף אי אפשר לקרוא כלום.</li>
+  <li><strong>הבקאנד</strong> מתחבר עם מפתח שרת. אנשי צוות מזוהים ב-JWT של Supabase Auth, והבקאנד בודק <code>staff_profiles.is_active</code>.</li>
+  <li><strong>שכבת הגנה נוספת</strong>: policies עם פונקציה <code>is_staff()</code> לתפקיד <code>authenticated</code>, למקרה שבעתיד הדשבורד יקרא ישירות.</li>
+  <li><strong>Storage</strong>: באקט פרטי אחד בשם <code>artifacts</code>. הורדה רק דרך signed URL קצר מועד שהבקאנד מנפיק לאיש צוות.</li>
+  <li><strong>מידע אישי</strong> (שם, טלפון, מייל) נמצא רק ב-<code>quotation_requests</code>, כדי שיהיה מקום אחד למחיקה ולמדיניות שמירה, ושלא יישלח לספק ה-AI.</li>
+  <li><strong>שני פרויקטים נפרדים ב-Supabase</strong>: Development ו-Production, עם migrations מנוהלים בגיט (<code>backend/migrations</code>).</li>
+</ul>
+
+<h2>8. שאלות פתוחות לשיח שלנו</h2>
+<p class="lead">ההמלצה שלי מופיעה בירוק. אפשר לענות "כמו שהמלצת" או לשנות.</p>
+<div class="note" style="color: var(--ok); background: #eef7f0; border-color: #bfe0c8">
+  <strong>עדכון 3.12.2026:</strong> בעל המוצר ביקש שאחליט בשבילו. שאלות 2–9 נסגרו לפי ההמלצות שבירוק: אין טבלת <code>ai_proposals</code>, ונוספה טבלת <code>request_events</code>. הסכמה נבנתה בפרויקט Supabase בשם <code>wardrobe-configurator-dev</code>, לפי <code>supabase/migrations/20261203170328_initial_schema.sql</code>. היוצא מן הכלל הוא שאלה 6: תקופת שמירת המידע האישי (ההמלצה 24 חודשים) ממתינה לאישור משפטי, ועוד לא מומשה.
+</div>
+
+<div class="q" style="border-inline-start-color: var(--ok)"><strong>1. האם לשמור טיוטות של לקוחות לפני ההגשה? ✔ הוחלט</strong>
+  <div class="rec">כן, טיוטות נשמרות בדאטאבייס, בטבלת <code>designs</code> עם טוקן סשן אנונימי ותוקף. ראו "טיוטת לקוח" בחלק 6.</div>
+  <div class="rec">תוקף: 30 יום מהפעילות האחרונה. כל שמירה מאריכה את <code>expires_at</code> ב-30 יום.</div>
+  <div class="rec">זמינות: הטיוטה זמינה רק בדפדפן שבו נוצרה (הטוקן נמצא ב-<code>localStorage</code> שלו). אין המשך במכשיר אחר ואין קישור שיתוף.</div></div>
+
+<div class="q"><strong>2. האם לשמור את הצעות ה-AI (<code>ai_proposals</code>)?</strong>
+  נדרש רק בשביל סטטיסטיקה (אחוז אישור, עלות לסשן) או ביקורת.
+  <div class="rec">המלצה: להתחיל בלי. אם רוצים מדדים, להוסיף טבלה רזה של מונים בלבד.</div></div>
+
+<div class="q"><strong>3. אילו סטטוסים יש לבקשה, ומי מעביר ביניהם?</strong>
+  ההצעה: <code>new → under_review → quoted → closed</code>. האם צריך גם <code>cancelled</code> או <code>won/lost</code>? האם לשמור היסטוריית סטטוסים (מי, מתי)?
+  <div class="rec">המלצה: ארבעת הסטטוסים, ובנוסף טבלת <code>request_events</code> קטנה (מי שינה מה ומתי), שתשמש גם ללוג אבטחה.</div></div>
+
+<div class="q"><strong>4. תוכן הצעת המחיר</strong>
+  מחיר אחד כולל או שורות (ארון, התקנה, הובלה)? מטבע תמיד ש"ח? מע"מ כלול או בנפרד? תוקף?
+  <div class="rec">המלצה: מחיר כולל אחד ב-ILS עם דגל מע"מ ותאריך תוקף. שורות רק אם הנגרייה צריכה אותן בפועל.</div></div>
+
+<div class="q"><strong>5. איך שולחים הצעת מחיר?</strong>
+  מייל (ספק כמו Resend), וואטסאפ, או רק סימון ידני "נשלח"? זה משפיע על <code>delivery_channel</code> ו-<code>delivery_ref</code>.
+  <div class="rec">המלצה: להתחיל בסימון ידני, ולהשאיר את העמודות מוכנות לספק.</div></div>
+
+<div class="q"><strong>6. כמה זמן שומרים מידע אישי?</strong>
+  למשל: מחיקה או אנונימיזציה של פרטי קשר X חודשים אחרי <code>closed</code>. נדרש בגלל חוק הגנת הפרטיות.
+  <div class="rec">המלצה: להחליט על מספר (למשל 24 חודשים) ולהוסיף job של pg_cron לאנונימיזציה.</div></div>
+
+<div class="q"><strong>7. האם לקוח יכול להגיש כמה בקשות על אותו עיצוב, או לחזור ולעדכן?</strong>
+  בלי חשבונות, כל הגשה היא כרגע בקשה חדשה.
+  <div class="rec">המלצה: כל הגשה היא <code>design</code> ו-<code>request</code> חדשים. פשוט, ואין צורך לזהות את הלקוח.</div></div>
+
+<div class="q"><strong>8. האם הצוות יכול ליצור עיצוב מאפס, בלי בקשה של לקוח?</strong>
+  למשל לקוח שהתקשר בטלפון. זו הסיבה לעמודה <code>designs.origin</code>.
+  <div class="rec">המלצה: כן, וזה לא עולה כלום בסכמה הזו.</div></div>
+
+<div class="q"><strong>9. תפקידי צוות</strong>
+  ה-PRD קובע שאין היררכיית מנהלים. האם בכל זאת צריך הבחנה, למשל מי מורשה לשלוח הצעת מחיר?
+  <div class="rec">המלצה: תפקיד אחד (<code>staff</code>). קל להוסיף עמודת <code>role</code> בהמשך.</div></div>
+
+</main>
+</body>
+</html>
