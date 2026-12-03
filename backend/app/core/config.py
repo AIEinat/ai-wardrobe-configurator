@@ -22,6 +22,11 @@ class Settings(BaseSettings):
     database_url: str | None = None
     draft_requests_per_minute: int = 30
 
+    # Supabase Auth for staff sign-in. Without both, staff sign-in answers 503.
+    supabase_url: str | None = None
+    supabase_publishable_key: str | None = None
+    sign_in_attempts_per_minute: int = 10
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]

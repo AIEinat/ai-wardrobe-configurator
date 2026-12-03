@@ -48,3 +48,8 @@ export const createServerDraft = (design) => apiPost('/api/drafts', { design });
 export const getServerDraft = (id, token) => request(draftPath(id), { headers: { 'X-Draft-Token': token } });
 export const saveServerDraft = (id, token, design, revision) => send('PUT', draftPath(id), { design, revision }, { 'X-Draft-Token': token });
 export const submitRequest = (token, payload) => send('POST', '/api/requests', payload, { 'X-Draft-Token': token });
+
+// Staff: sign-in returns a Supabase access token that every staff call sends as a bearer token.
+export const staffSignIn = (email, password) => apiPost('/api/staff/sign-in', { email, password });
+export const staffGet = (path, token) => request(path, { headers: { Authorization: `Bearer ${token}` } });
+export const staffSignOut = (token) => request('/api/staff/sign-out', { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
