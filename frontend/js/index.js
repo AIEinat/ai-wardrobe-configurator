@@ -1,6 +1,6 @@
 // Start page: wardrobe type, overall size and starting method. Launching creates the draft
 // design (or resizes the existing one) and opens the configurator.
-import { applyDraftOperations, clearDraft, createDraft, loadDraft } from './state/draft.js';
+import { applyDraftOperations, clearDraft, createDraft, loadDraft, restoreFromServer } from './state/draft.js';
 
 // Example limits, mirrored from the backend catalog to tidy the inputs; the backend re-checks them.
 const LIMITS = {
@@ -59,7 +59,9 @@ async function start(event) {
 
 if (new URLSearchParams(location.search).has('new')) clearDraft();
 const existing = loadDraft();
+// After the tab was closed, the draft this browser saved on the server comes back.
 if (existing) showExistingDraft(existing);
+else restoreFromServer().then((design) => design && showExistingDraft(design));
 
 document.querySelectorAll('button[data-field]').forEach((btn) => {
   btn.addEventListener('click', () => {

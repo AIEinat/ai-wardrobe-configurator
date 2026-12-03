@@ -15,7 +15,7 @@ Design-to-quotation web app for a carpentry business. See [PRD.md](PRD.md) for t
 - `dev`: development work, will deploy to the Railway Development environment
 - `main`: production, will deploy to the Railway Production environment
 
-Railway and Supabase are not connected yet.
+Railway is not connected yet. The database is Supabase (see below).
 
 ## Run locally
 
@@ -60,6 +60,28 @@ OPENAI_API_KEY=...
 Without a key the panel reports that the assistant is not configured and the editor works as usual.
 The microphone needs `http://localhost` / `127.0.0.1` or HTTPS. See `docs/voice-agent-decision.html`
 for why this architecture was chosen.
+
+## Database (Supabase)
+
+Schema and decisions: `docs/data-model.html`; migrations in `supabase/migrations`
+(apply with `supabase db push --linked`). The development project is `wardrobe-configurator-dev`.
+
+The backend is the only client of the database. Set its connection string in `backend/.env`
+(the session pooler URL from the Supabase dashboard, with the database password):
+
+```
+DATABASE_URL=postgresql://postgres.<ref>:<password>@aws-0-eu-central-1.pooler.supabase.com:5432/postgres?sslmode=require
+```
+
+With it, customer drafts are saved on the server (30 days, this browser only, behind an anonymous
+token) and "Submit request for quotation" stores the request. Without it, drafts stay in the tab and
+submission reports that saving is not available.
+
+Database tests are opt-in and roll back everything they write:
+
+```
+cd backend && TEST_DATABASE_URL=<same url> .venv/Scripts/python -m pytest -q
+```
 
 ## Regenerate the stylesheet
 

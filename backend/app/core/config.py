@@ -18,6 +18,10 @@ class Settings(BaseSettings):
     agent_model: str = "gpt-5.6-terra"
     ai_requests_per_minute: int = 20
 
+    # Supabase Postgres. Without it, drafts stay in the browser and submission answers 503.
+    database_url: str | None = None
+    draft_requests_per_minute: int = 30
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
