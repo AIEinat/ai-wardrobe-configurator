@@ -5,9 +5,9 @@ import { staffFetch } from './session.js';
 const LABEL = { new: 'New', under_review: 'Under review', quoted: 'Quoted', closed: 'Closed' };
 const BADGE = {
   new: 'bg-sienna-subtle text-sienna border-[#eed0be]',
-  under_review: 'bg-[#fdf6e7] text-[#8a5a00] border-[#efdcb0]',
-  quoted: 'bg-[#eef3fb] text-[#2f5d8a] border-[#cfdcef]',
-  closed: 'bg-[#f1efed] text-muted-text border-outline-variant',
+  under_review: 'bg-[#f2eef8] text-[#553c7b] border-[#ddcfed]',
+  quoted: 'bg-[#e8f1f5] text-[#28536b] border-[#c6dbe3]',
+  closed: 'bg-[#f0ece9] text-[#635a54] border-[#ddd6d0]',
 };
 const ACTIVE = ['font-semibold', 'text-sienna', 'border-sienna'];
 const IDLE = ['font-medium', 'text-muted-text', 'hover:text-bark', 'border-transparent'];

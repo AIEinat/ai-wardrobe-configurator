@@ -4,3 +4,4 @@ import os
 os.environ["DATABASE_URL"] = ""
 os.environ["SUPABASE_URL"] = ""
 os.environ["SUPABASE_PUBLISHABLE_KEY"] = ""
+os.environ["SUPABASE_SECRET_KEY"] = ""

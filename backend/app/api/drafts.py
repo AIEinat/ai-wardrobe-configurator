@@ -3,9 +3,11 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Header, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field, field_validator
 
 from app.repositories.drafts import Contact, DraftNotFound, DraftStore, RevisionConflict
+from app.repositories.photos import MAX_BYTES, Photo, StorageError, TooManyPhotos, sniff_image_type
 from app.schemas.design import Design
 from app.schemas.response import ApiResponse
 
@@ -121,3 +123,61 @@ def submit_request(body: SubmitRequest, token: Token, request: Request) -> ApiRe
     except DraftNotFound as error:
         raise HTTPException(status_code=404, detail=NOT_FOUND) from error
     return ApiResponse(success=True, data=Submitted(reference=reference))
+
+
+PHOTO_UNAVAILABLE = "Photo upload is not available right now"
+
+
+class PhotoOut(BaseModel):
+    id: str
+    url: str
+
+
+async def _read_limited(request: Request) -> bytes:
+    if int(request.headers.get("content-length") or 0) > MAX_BYTES:
+        raise HTTPException(status_code=413, detail="The photo is larger than 10 MB")
+    data = bytearray()
+    async for chunk in request.stream():
+        data += chunk
+        if len(data) > MAX_BYTES:
+            raise HTTPException(status_code=413, detail="The photo is larger than 10 MB")
+    return bytes(data)
+
+
+def _photos(request: Request, draft_id: UUID, token: str):
+    store = request.app.state.photo_store
+    if store is None:
+        raise HTTPException(status_code=503, detail=PHOTO_UNAVAILABLE)
+    try:
+        _store(request).get(str(draft_id), token)  # only the draft's owner may see or add photos
+    except DraftNotFound as error:
+        raise HTTPException(status_code=404, detail=NOT_FOUND) from error
+    return store
+
+
+@router.post("/drafts/{draft_id}/photos", response_model=ApiResponse[PhotoOut])
+async def upload_photo(draft_id: UUID, token: Token, request: Request) -> ApiResponse[PhotoOut]:
+    """The request body is the image file itself (JPEG, PNG or WebP, at most 10 MB)."""
+    request.app.state.draft_limiter.check(request)
+    store = await run_in_threadpool(_photos, request, draft_id, token)
+    data = await _read_limited(request)
+    content_type = sniff_image_type(data)
+    if content_type is None:
+        raise HTTPException(status_code=415, detail="Upload a JPEG, PNG or WebP photo")
+    try:
+        photo: Photo = await run_in_threadpool(store.add, str(draft_id), data, content_type)
+    except TooManyPhotos as error:
+        raise HTTPException(status_code=409, detail="A design can have at most 5 photos") from error
+    except StorageError as error:
+        raise HTTPException(status_code=503, detail=PHOTO_UNAVAILABLE) from error
+    return ApiResponse(success=True, data=PhotoOut(id=photo.id, url=photo.url))
+
+
+@router.get("/drafts/{draft_id}/photos", response_model=ApiResponse[list[PhotoOut]])
+def list_photos(draft_id: UUID, token: Token, request: Request) -> ApiResponse[list[PhotoOut]]:
+    store = _photos(request, draft_id, token)
+    try:
+        photos = store.list(str(draft_id))
+    except StorageError as error:
+        raise HTTPException(status_code=503, detail=PHOTO_UNAVAILABLE) from error
+    return ApiResponse(success=True, data=[PhotoOut(id=p.id, url=p.url) for p in photos])

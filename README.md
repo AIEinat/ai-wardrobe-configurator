@@ -89,6 +89,19 @@ SUPABASE_URL=https://<ref>.supabase.co
 SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 ```
 
+### Customer photos
+
+On the review page a customer can attach up to 5 photos of a wardrobe (JPEG, PNG or WebP, 10 MB each).
+They go through the backend into the private Storage bucket `design-photos` (migration
+`20261203185404_design_photos.sql`) and are shown back through one-hour signed URLs. The backend
+needs the server-only secret key in `backend/.env` (never in the frontend):
+
+```
+SUPABASE_SECRET_KEY=sb_secret_...
+```
+
+List the stored files with `supabase storage ls ss:///design-photos/ -r --experimental --linked`.
+
 Database tests are opt-in and roll back everything they write:
 
 ```

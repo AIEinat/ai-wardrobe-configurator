@@ -4,7 +4,8 @@
 // latest one, serialises requests so edits cannot overtake each other, and syncs to the server.
 // Saving is best effort: if the server is unreachable the editor keeps working locally.
 import {
-  applyOperations, createDesign, createServerDraft, getServerDraft, saveServerDraft, submitRequest,
+  applyOperations, createDesign, createServerDraft, getServerDraft, listPhotos, saveServerDraft, submitRequest,
+  uploadPhoto,
 } from '../api/client.js';
 
 const KEY = 'wardrobe_draft';
@@ -129,4 +130,23 @@ export async function submitDraft(contact) {
   const { reference } = await submitRequest(session.token, { draft_id: session.id, idempotency_key: key, ...contact });
   clearDraft();
   return reference;
+}
+
+// The draft as saved on the server, saving it first if needed (photos belong to the server draft).
+async function serverSession() {
+  await queue;
+  const design = await ensureDraft();
+  await sync;
+  if (loadSession()?.id !== design.design_id) await pushToServer(design);
+  return loadSession();
+}
+
+export async function addDraftPhoto(file) {
+  const session = await serverSession();
+  return uploadPhoto(session.id, session.token, file);
+}
+
+export async function draftPhotos() {
+  const session = loadSession();
+  return session ? listPhotos(session.id, session.token) : [];
 }

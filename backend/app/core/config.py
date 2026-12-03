@@ -25,6 +25,8 @@ class Settings(BaseSettings):
     # Supabase Auth for staff sign-in. Without both, staff sign-in answers 503.
     supabase_url: str | None = None
     supabase_publishable_key: str | None = None
+    # Server-only key for Storage uploads. Without it, photo upload answers 503.
+    supabase_secret_key: str | None = None
     sign_in_attempts_per_minute: int = 10
 
     @property

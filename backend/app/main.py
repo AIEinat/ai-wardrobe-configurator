@@ -12,13 +12,14 @@ from app.api import assistant, designs, drafts, health, staff
 from app.core.config import Settings, get_settings
 from app.core.rate_limit import RateLimiter
 from app.repositories.drafts import DraftStore
+from app.repositories.photos import PhotoStore
 from app.repositories.staff import StaffStore
 from app.schemas.response import ApiResponse
 
 
 def create_app(settings: Settings | None = None, agent_model: AgentModel | None = None,
                http_client: httpx.Client | None = None, draft_store: DraftStore | None = None,
-               staff_store: StaffStore | None = None) -> FastAPI:
+               staff_store: StaffStore | None = None, photo_store: PhotoStore | None = None) -> FastAPI:
     settings = settings or get_settings()
     app = FastAPI(title="AI Wardrobe Configurator API")
     app.state.settings = settings
@@ -29,10 +30,13 @@ def create_app(settings: Settings | None = None, agent_model: AgentModel | None 
         agent_model = OpenAIAgentModel(app.state.http, settings.openai_api_key, settings.agent_model)
     app.state.agent_model = agent_model if settings.openai_api_key else None
     # Persistence is enabled only when a database is configured (or a store is injected, as tests do).
-    if settings.database_url and (draft_store is None or staff_store is None):
+    if settings.database_url and (draft_store is None or staff_store is None or photo_store is None):
         pool = ConnectionPool(settings.database_url, min_size=1, max_size=5, open=True)
         draft_store = draft_store or DraftStore(pool.connection)
         staff_store = staff_store or StaffStore(pool.connection)
+        if photo_store is None and settings.supabase_url and settings.supabase_secret_key:
+            photo_store = PhotoStore(pool.connection, app.state.http, settings.supabase_url, settings.supabase_secret_key)
+    app.state.photo_store = photo_store
     app.state.draft_store = draft_store
     app.state.staff_store = staff_store
     app.state.draft_limiter = RateLimiter(settings.draft_requests_per_minute)

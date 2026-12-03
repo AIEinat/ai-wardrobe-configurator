@@ -53,3 +53,11 @@ export const submitRequest = (token, payload) => send('POST', '/api/requests', p
 export const staffSignIn = (email, password) => apiPost('/api/staff/sign-in', { email, password });
 export const staffGet = (path, token) => request(path, { headers: { Authorization: `Bearer ${token}` } });
 export const staffSignOut = (token) => request('/api/staff/sign-out', { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
+
+// Customer photos: the request body is the file itself; the server checks its real type and size.
+export const uploadPhoto = (id, token, file) => request(`${draftPath(id)}/photos`, {
+  method: 'POST',
+  headers: { 'Content-Type': file.type || 'application/octet-stream', 'X-Draft-Token': token },
+  body: file,
+});
+export const listPhotos = (id, token) => request(`${draftPath(id)}/photos`, { headers: { 'X-Draft-Token': token } });
