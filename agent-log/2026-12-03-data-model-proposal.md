@@ -38,7 +38,7 @@ question and answer. First step: one HTML file showing the proposed model. Build
   staff-created designs, and one staff role. Q6 (PII retention, 24 months proposed) needs legal
   sign-off and is not implemented.
 
-## Built (branch `feature/supabase-schema`, not committed yet)
+## Built (branch `feature/supabase-schema`, commits 34b75c1 + 2ca68b5, PR #12 into dev)
 - New Supabase org "Atelier Joinery Studio" (`ejcercogsjvbioeaxvqz`), created by me via CLI after
   the owner freed a free-plan slot.
 - Project `wardrobe-configurator-dev`, ref `vcfpdlcsoxygetgasdoo`, region eu-central-1.
@@ -61,7 +61,7 @@ question and answer. First step: one HTML file showing the proposed model. Build
 - `supabase db advisors --linked`: no issues.
 
 ## Still open
-- Commit, run the CLAUDE.md test suites, run the security review, and open a PR into `dev`.
+- Done: suites green (pytest 73, node 5), security review clean, PR #12 open into `dev` (not merged). Other local branches were already in sync with origin.
 - The backend is not wired to Supabase yet: no client, no SUPABASE_URL or secret key in `.env`,
   and the frontend still uses `sessionStorage` for drafts.
 - There is no production project yet; the PRD calls for a separate one.
