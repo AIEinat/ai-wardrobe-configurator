@@ -8,18 +8,22 @@ async function request(path, options = {}) {
   });
   const body = await response.json().catch(() => null);
   if (!response.ok || !body?.success) {
-    throw new Error(body?.error ?? `Request failed (${response.status})`);
+    const error = new Error(body?.error ?? `Request failed (${response.status})`);
+    error.status = response.status;
+    throw error;
   }
   return body.data;
 }
 
-export const apiGet = (path) => request(path);
-
-export const apiPost = (path, payload) => request(path, {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
+const send = (method, path, payload, headers = {}) => request(path, {
+  method,
+  headers: { 'Content-Type': 'application/json', ...headers },
   body: JSON.stringify(payload),
 });
+
+export const apiGet = (path) => request(path);
+
+export const apiPost = (path, payload) => send('POST', path, payload);
 
 export const getHealth = () => apiGet('/api/health');
 
@@ -37,3 +41,10 @@ export const applyOperations = (design, operations) => apiPost('/api/designs/ope
 export const proposeChanges = (design, conversation) => apiPost('/api/agent/proposals', { design, conversation });
 
 export const startVoiceSession = (sdp) => apiPost('/api/voice/session', { sdp });
+
+// Drafts saved in the database are reachable only with the anonymous token issued at creation.
+const draftPath = (id) => `/api/drafts/${encodeURIComponent(id)}`;
+export const createServerDraft = (design) => apiPost('/api/drafts', { design });
+export const getServerDraft = (id, token) => request(draftPath(id), { headers: { 'X-Draft-Token': token } });
+export const saveServerDraft = (id, token, design, revision) => send('PUT', draftPath(id), { design, revision }, { 'X-Draft-Token': token });
+export const submitRequest = (token, payload) => send('POST', '/api/requests', payload, { 'X-Draft-Token': token });

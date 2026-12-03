@@ -3,18 +3,20 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from psycopg_pool import ConnectionPool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.ai.agent import AgentModel
 from app.ai.openai_provider import OpenAIAgentModel
-from app.api import assistant, designs, health
+from app.api import assistant, designs, drafts, health
 from app.core.config import Settings, get_settings
 from app.core.rate_limit import RateLimiter
+from app.repositories.drafts import DraftStore
 from app.schemas.response import ApiResponse
 
 
 def create_app(settings: Settings | None = None, agent_model: AgentModel | None = None,
-               http_client: httpx.Client | None = None) -> FastAPI:
+               http_client: httpx.Client | None = None, draft_store: DraftStore | None = None) -> FastAPI:
     settings = settings or get_settings()
     app = FastAPI(title="AI Wardrobe Configurator API")
     app.state.settings = settings
@@ -24,12 +26,18 @@ def create_app(settings: Settings | None = None, agent_model: AgentModel | None 
     if agent_model is None and settings.openai_api_key:
         agent_model = OpenAIAgentModel(app.state.http, settings.openai_api_key, settings.agent_model)
     app.state.agent_model = agent_model if settings.openai_api_key else None
+    # Persistence is enabled only when a database is configured (or a store is injected, as tests do).
+    if draft_store is None and settings.database_url:
+        pool = ConnectionPool(settings.database_url, min_size=1, max_size=5, open=True)
+        draft_store = DraftStore(pool.connection)
+    app.state.draft_store = draft_store
+    app.state.draft_limiter = RateLimiter(settings.draft_requests_per_minute)
 
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,
-        allow_methods=["GET", "POST", "PATCH"],
-        allow_headers=["Authorization", "Content-Type"],
+        allow_methods=["GET", "POST", "PUT", "PATCH"],
+        allow_headers=["Authorization", "Content-Type", "X-Draft-Token"],
     )
 
     @app.exception_handler(StarletteHTTPException)
@@ -53,6 +61,7 @@ def create_app(settings: Settings | None = None, agent_model: AgentModel | None 
     app.include_router(health.router, prefix="/api")
     app.include_router(designs.router, prefix="/api")
     app.include_router(assistant.router, prefix="/api")
+    app.include_router(drafts.router, prefix="/api")
     return app
 
 
