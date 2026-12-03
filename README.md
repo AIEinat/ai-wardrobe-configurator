@@ -77,6 +77,18 @@ With it, customer drafts are saved on the server (30 days, this browser only, be
 token) and "Submit request for quotation" stores the request. Without it, drafts stay in the tab and
 submission reports that saving is not available.
 
+### Staff sign-in
+
+Staff sign in with email and password through Supabase Auth; customers never sign in. Public sign-up
+is disabled (`supabase/config.toml`, pushed with `supabase config push`), so staff accounts are created
+by an administrator in the dashboard (Authentication > Add user) and then given a row in
+`public.staff_profiles`. The backend needs the project URL and publishable key in `backend/.env`:
+
+```
+SUPABASE_URL=https://<ref>.supabase.co
+SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+```
+
 Database tests are opt-in and roll back everything they write:
 
 ```

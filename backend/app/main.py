@@ -8,15 +8,17 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.ai.agent import AgentModel
 from app.ai.openai_provider import OpenAIAgentModel
-from app.api import assistant, designs, drafts, health
+from app.api import assistant, designs, drafts, health, staff
 from app.core.config import Settings, get_settings
 from app.core.rate_limit import RateLimiter
 from app.repositories.drafts import DraftStore
+from app.repositories.staff import StaffStore
 from app.schemas.response import ApiResponse
 
 
 def create_app(settings: Settings | None = None, agent_model: AgentModel | None = None,
-               http_client: httpx.Client | None = None, draft_store: DraftStore | None = None) -> FastAPI:
+               http_client: httpx.Client | None = None, draft_store: DraftStore | None = None,
+               staff_store: StaffStore | None = None) -> FastAPI:
     settings = settings or get_settings()
     app = FastAPI(title="AI Wardrobe Configurator API")
     app.state.settings = settings
@@ -27,11 +29,14 @@ def create_app(settings: Settings | None = None, agent_model: AgentModel | None 
         agent_model = OpenAIAgentModel(app.state.http, settings.openai_api_key, settings.agent_model)
     app.state.agent_model = agent_model if settings.openai_api_key else None
     # Persistence is enabled only when a database is configured (or a store is injected, as tests do).
-    if draft_store is None and settings.database_url:
+    if settings.database_url and (draft_store is None or staff_store is None):
         pool = ConnectionPool(settings.database_url, min_size=1, max_size=5, open=True)
-        draft_store = DraftStore(pool.connection)
+        draft_store = draft_store or DraftStore(pool.connection)
+        staff_store = staff_store or StaffStore(pool.connection)
     app.state.draft_store = draft_store
+    app.state.staff_store = staff_store
     app.state.draft_limiter = RateLimiter(settings.draft_requests_per_minute)
+    app.state.sign_in_limiter = RateLimiter(settings.sign_in_attempts_per_minute)
 
     app.add_middleware(
         CORSMiddleware,
@@ -62,6 +67,7 @@ def create_app(settings: Settings | None = None, agent_model: AgentModel | None 
     app.include_router(designs.router, prefix="/api")
     app.include_router(assistant.router, prefix="/api")
     app.include_router(drafts.router, prefix="/api")
+    app.include_router(staff.router, prefix="/api")
     return app
 
 
