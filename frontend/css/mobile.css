@@ -147,3 +147,51 @@
 @media (max-width: 379px) {
   #cfg-viewport > .absolute.bottom-4 > :first-child .flex-col > span:last-child { display: none; }
 }
+
+/* ---------- design assistant: floating button + full-screen panel (js/ai/assistant.js) ---------- */
+@media (max-width: 767px), (max-height: 499px) and (orientation: landscape) {
+  .m-assistant-fab {
+    position: fixed;
+    inset-inline-start: max(16px, env(safe-area-inset-left));
+    inset-block-end: calc(var(--mobile-bottom-offset) + 16px + env(safe-area-inset-bottom));
+    z-index: 48;
+    display: grid;
+    place-items: center;
+    inline-size: 56px;
+    block-size: 56px;
+    border: 0;
+    border-radius: 999px;
+    background: #c2652a;
+    color: #ffffff;
+    box-shadow: 0 6px 20px rgb(58 48 42 / 0.25);
+    transition: inset-block-end 0.25s ease;
+  }
+  .m-assistant-fab[hidden] { display: none; }
+  .m-assistant-fab:focus-visible { outline: 3px solid #3a302a; outline-offset: 3px; }
+  .m-assistant-fab--live::after {
+    content: ""; position: absolute; inset-block-start: 6px; inset-inline-end: 6px;
+    inline-size: 12px; block-size: 12px; border-radius: 999px; background: #2f9e5b; border: 2px solid #ffffff;
+    animation: m-live 1.2s ease-in-out infinite;
+  }
+  section.m-assistant {
+    inset: 0;
+    z-index: 60;
+    inline-size: auto;
+    max-inline-size: none;
+    border-radius: 0;
+    padding-block: calc(1rem + env(safe-area-inset-top)) calc(1rem + env(safe-area-inset-bottom));
+    padding-inline: max(1rem, env(safe-area-inset-left)) max(1rem, env(safe-area-inset-right));
+    overflow-y: auto;
+  }
+  section.m-assistant > p:nth-of-type(2) { max-block-size: none; flex: 1 1 auto; }
+  section.m-assistant form { margin-block-start: auto; }
+  section.m-assistant input, section.m-assistant button { min-block-size: 44px; font-size: 16px; }
+
+  /* the accessibility button rides above the bottom bar or sheet, like the assistant button */
+  #a11y-root { inset-block-end: calc(var(--mobile-bottom-offset) + 1rem + env(safe-area-inset-bottom)); transition: inset-block-end 0.25s ease; }
+}
+@keyframes m-live { 50% { transform: scale(0.7); opacity: 0.6; } }
+@media (prefers-reduced-motion: reduce) {
+  .m-assistant-fab, #a11y-root { transition: none; }
+  .m-assistant-fab--live::after { animation: none; }
+}

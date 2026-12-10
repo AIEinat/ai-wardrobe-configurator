@@ -3,6 +3,7 @@
 // Nothing changes until the customer presses Accept; an accepted change can be undone.
 import { proposeChanges, startVoiceSession } from '../api/client.js';
 import { applyDraftOperations, ensureDraft, loadDraft, restoreDraft } from '../state/draft.js';
+import { assistantMode, currentLayout } from '../mobile/layout.js';
 
 const ICE_TIMEOUT_MS = 10000;
 const CLOSE_TIMEOUT_MS = 3000;
@@ -60,8 +61,57 @@ export function mountAssistant({ onApplied }) {
   const send = button('Send', QUIET);
   send.type = 'submit';
   form.append(input, send);
-  panel.append(el('h2', 'font-headline text-lg', 'Design assistant'), status, transcript, card, talk, form);
+  const close = button('Close', `${QUIET} m-assistant-close`);
+  close.setAttribute('aria-label', 'Close design assistant');
+  close.hidden = true;
+  const head = el('div', 'flex items-center justify-between gap-2');
+  head.append(el('h2', 'font-headline text-lg', 'Design assistant'), close);
+  panel.id = 'design-assistant';
+  panel.append(head, status, transcript, card, talk, form);
   document.body.append(panel);
+
+  // ---------- phones: a floating button opens the panel full screen ----------
+  const fab = button('', 'm-assistant-fab');
+  const fabIcon = el('span', 'material-symbols-outlined', 'auto_awesome');
+  fabIcon.setAttribute('aria-hidden', 'true');
+  fab.append(fabIcon);
+  fab.setAttribute('aria-label', 'Open design assistant');
+  fab.setAttribute('aria-controls', panel.id);
+  fab.setAttribute('aria-expanded', 'false');
+  fab.hidden = true;
+  document.body.append(fab);
+
+  let mode = null;
+  function openPanel() {
+    panel.hidden = false;
+    fab.setAttribute('aria-expanded', 'true');
+    input.focus();
+  }
+  function closePanel() {
+    panel.hidden = true;
+    fab.setAttribute('aria-expanded', 'false');
+    fab.focus();
+  }
+  function syncMode() {
+    const next = assistantMode(currentLayout());
+    if (next === mode) return;
+    mode = next;
+    const phone = next === 'fab';
+    panel.classList.toggle('m-assistant', phone);
+    close.hidden = !phone;
+    fab.hidden = !phone;
+    panel.hidden = phone;
+    fab.setAttribute('aria-expanded', 'false');
+  }
+  fab.addEventListener('click', openPanel);
+  close.addEventListener('click', closePanel);
+  panel.addEventListener('keydown', (event) => {
+    if (mode === 'fab' && event.key === 'Escape') { event.preventDefault(); closePanel(); }
+  });
+  window.addEventListener('resize', syncMode);
+  syncMode();
+  // A live voice call keeps running while the panel is closed; the button shows a pulsing dot.
+  const markLive = () => fab.classList.toggle('m-assistant-fab--live', Boolean(call));
 
   const say = (message) => { status.textContent = message; };
   function showTranscript() {
@@ -188,6 +238,7 @@ export function mountAssistant({ onApplied }) {
     if (!call) return;
     const { connection, stream, audio } = call;
     call = null;
+    markLive();
     stream.getTracks().forEach((track) => track.stop());
     connection.close();
     audio.srcObject = null;
@@ -222,6 +273,7 @@ export function mountAssistant({ onApplied }) {
       const answer = await startVoiceSession(connection.localDescription.sdp);
       await connection.setRemoteDescription({ type: 'answer', sdp: answer.sdp });
       call = { connection, channel, stream, audio };
+      markLive();
       talk.textContent = 'Stop talking';
     } catch (error) {
       stream?.getTracks().forEach((track) => track.stop());
