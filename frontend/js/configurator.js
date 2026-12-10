@@ -7,6 +7,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mountAssistant } from './ai/assistant.js';
 import { applyDraftOperations, ensureDraft } from './state/draft.js';
 import { buildWardrobe, disposeWardrobe } from './three/wardrobe.js';
+import { currentLayout } from './mobile/layout.js';
+import { mountSheet } from './mobile/sheet.js';
 
 // Example limits, mirrored from the backend catalog only to clamp the inputs before a request.
 const LIMITS = { width: [1200, 3600], height: [1800, 2800], depth: [450, 750] };
@@ -278,6 +280,16 @@ function resize() {
   renderer.setSize(width, height);
 }
 window.addEventListener('resize', resize);
+
+// ---------- phone layout: the inspector becomes a bottom sheet in portrait ----------
+let sheet = null;
+function syncSheet() {
+  const portrait = currentLayout() === 'phone-portrait';
+  if (portrait && !sheet) sheet = mountSheet($('cfg-inspector'));
+  else if (!portrait && sheet) { sheet.destroy(); sheet = null; }
+}
+window.addEventListener('resize', syncSheet);
+syncSheet();
 
 function frame() {
   requestAnimationFrame(frame);

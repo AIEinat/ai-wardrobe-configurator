@@ -145,6 +145,13 @@ function createTour() {
   // On a phone the side panel is its own scroll area: 'start' scrolls it and the window, and the
   // extra bottom room (tour-sheet-open) lets the target rise above the sheet.
   function bringIntoView(el) {
+    // Phone configurator: open the editing sheet fully first, so the target is not hidden in it.
+    if (el.closest('#cfg-inspector')) {
+      import('./mobile/sheet.js').then(({ ensureSheetOpen }) => {
+        ensureSheetOpen('full');
+        setTimeout(() => { el.scrollIntoView({ block: 'start' }); schedule(); }, 300);
+      });
+    }
     const sheet = useSheet(window.innerWidth);
     document.documentElement.classList.toggle('tour-sheet-open', sheet);
     el.scrollIntoView({ block: sheet ? 'start' : 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });

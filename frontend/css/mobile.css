@@ -69,3 +69,72 @@
   .m-stepnav--bottom .m-stepnav__label { display: none; }
   .m-stepnav--bottom a.is-current .m-stepnav__label { display: inline; }
 }
+
+/* ---------- configurator workspace ---------- */
+@media (max-width: 767px), (max-height: 499px) and (orientation: landscape) {
+  body:has(#cfg-workspace) { overflow: hidden; }
+  body:has(#cfg-workspace) > footer { display: none; }
+  body > main:has(#cfg-workspace) { min-height: 0; }
+  #cfg-workspace {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-start: calc(var(--m-header-h) + var(--m-topbar-h));
+    inset-block-end: 0;
+    height: auto;
+  }
+  #cfg-viewport { height: 100%; }
+  .cfg-topbar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; inset-inline: 0.5rem; inset-block-start: 0.5rem; }
+  .cfg-topbar > * { flex: none; }
+  #cfg-viewport > .absolute.inset-0 > :not(:first-child) { display: none; }
+  #cfg-viewport > .absolute.inset-0 > :first-child { inset-block-start: 3.75rem; }
+}
+
+/* portrait: the inspector is a bottom sheet (js/mobile/sheet.js) */
+@media (max-width: 767px) and (min-height: 500px), (max-width: 767px) and (orientation: portrait) {
+  #cfg-inspector.m-sheet {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: 30;
+    height: 88px;
+    padding-block: 0 calc(1.5rem + env(safe-area-inset-bottom));
+    padding-inline: 1.25rem;
+    border-start-start-radius: 1rem;
+    border-start-end-radius: 1rem;
+    box-shadow: 0 -4px 24px rgb(58 48 42 / 0.14);
+    transition: height 0.25s ease;
+    overscroll-behavior: contain;
+  }
+  #cfg-inspector.m-sheet--dragging { transition: none; }
+  #cfg-inspector[data-snap="peek"] { overflow: hidden; }
+  .m-sheet-handle {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    inline-size: calc(100% + 2.5rem);
+    margin-inline: -1.25rem;
+    min-block-size: 32px;
+    background: inherit;
+    background-color: #faf5ee;
+    border: 0;
+    cursor: grab;
+    touch-action: none;
+    flex: none;
+  }
+  .m-sheet-handle::before { content: ""; inline-size: 40px; block-size: 5px; border-radius: 999px; background: #9a9088; }
+  .m-sheet-handle:focus-visible { outline: 2px solid #c2652a; outline-offset: -4px; }
+  #cfg-viewport > .absolute.bottom-4 { inset-block-end: calc(88px + 0.75rem); }
+}
+@media (max-width: 767px) and (prefers-reduced-motion: reduce) {
+  #cfg-inspector.m-sheet { transition: none; }
+}
+
+/* landscape: 3D and inspector side by side, no sheet */
+@media (max-height: 499px) and (orientation: landscape) {
+  #cfg-workspace { flex-direction: row; }
+  #cfg-viewport { flex: 1 1 auto; inline-size: auto; }
+  #cfg-inspector { inline-size: min(40%, 360px); block-size: 100%; flex: none; padding: 1rem; }
+}
