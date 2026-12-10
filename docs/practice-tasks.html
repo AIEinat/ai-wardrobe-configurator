@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>משימות צעד אחר צעד – AI Wardrobe Configurator</title>
+<style>
+  :root { --bg:#faf5ee; --surface:#fff; --line:#d8d0c8; --text:#3a302a; --muted:#605850; --accent:#9b4c1c; --soft:#f2ece4; --done:#2f6b3a; --code:#2a2420; --code-text:#f2ece4; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#1f1a17; --surface:#2a2420; --line:#4a413a; --text:#f2ece4; --muted:#cec6be; --accent:#f0a878; --soft:#332c27; --done:#8fd19e; --code:#14110f; } }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.65 "Segoe UI", Arial, sans-serif; }
+  main { max-width:920px; margin:0 auto; padding:32px 16px 64px; }
+  h1 { font-size:1.75rem; margin:0 0 6px; }
+  h2 { font-size:1.3rem; margin:40px 0 4px; color:var(--accent); }
+  .lead, .level-note { color:var(--muted); margin:0 0 16px; }
+  .box { background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:12px 20px; }
+  nav ol { columns:2; margin:6px 0; padding-inline-start:22px; }
+  nav a { color:var(--accent); }
+  .tasks { display:grid; gap:16px; }
+  details.task { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:0 18px; }
+  details.task[open] { padding-bottom:16px; }
+  summary { cursor:pointer; padding:14px 0; display:flex; gap:10px; align-items:center; font-weight:600; font-size:1.05rem; list-style:none; }
+  summary::-webkit-details-marker { display:none; }
+  summary::after { content:"▾"; margin-inline-start:auto; color:var(--muted); }
+  details[open] summary::after { content:"▴"; }
+  .n { background:var(--soft); color:var(--accent); font-weight:700; border-radius:999px; min-width:28px; text-align:center; padding:1px 8px; font-size:.85rem; }
+  .tag { background:var(--soft); border-radius:999px; padding:1px 9px; font-size:.75rem; color:var(--muted); font-weight:400; }
+  .time { font-size:.75rem; color:var(--muted); font-weight:400; }
+  .simple { background:var(--soft); border-radius:8px; padding:10px 14px; margin:0 0 4px; font-size:1.02rem; }
+  h4 { margin:14px 0 4px; font-size:.95rem; }
+  ol.steps, ul.checks { margin:0; padding-inline-start:22px; }
+  ol.steps li, ul.checks li { margin:3px 0; }
+  .prompt { position:relative; background:var(--code); color:var(--code-text); border-radius:8px; padding:12px 14px 12px 70px; white-space:pre-wrap; font:14px/1.6 "Segoe UI", Arial, sans-serif; margin:6px 0; }
+  .copy { position:absolute; top:8px; left:8px; background:var(--accent); color:#fff; border:0; border-radius:6px; padding:3px 10px; cursor:pointer; font-size:.8rem; }
+  @media (prefers-color-scheme: dark) { .copy { color:#1f1a17; } }
+  .tip { border-inline-start:3px solid var(--accent); padding:4px 12px; margin-top:10px; color:var(--muted); font-size:.92rem; }
+  code { direction:ltr; unicode-bidi:embed; background:var(--soft); border-radius:4px; padding:0 5px; font-size:.88em; }
+  label.check { display:inline-flex; gap:6px; align-items:center; margin-top:12px; font-weight:600; cursor:pointer; }
+  input[type=checkbox] { width:18px; height:18px; accent-color:var(--done); }
+  details.task.is-done { border-color:var(--done); }
+  details.task.is-done summary .title { text-decoration:line-through; color:var(--muted); }
+  #progress { font-weight:600; color:var(--done); }
+  :focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>משימות צעד אחר צעד</h1>
+  <p class="lead">לכל משימה יש מטרה, צעדים ממוספרים, פרומפט מוכן להעתקה ל-Claude Code, ורשימה לבדוק שהכול עובד. המשימות מסודרות מהקל למורכב. לוחצים על משימה כדי לפתוח אותה. <span id="progress"></span></p>
+
+  <section class="box">
+    <strong>לפני כל משימה (תמיד אותו דבר)</strong>
+    <ol class="steps">
+      <li>פותחים טרמינל בתיקיית הפרויקט ומריצים <code>claude</code>.</li>
+      <li>מבקשים ענף חדש: <em>"צור ענף חדש מ-dev בשם feature/&lt;שם-המשימה&gt;"</em>.</li>
+      <li>מדביקים את הפרומפט של המשימה, ועונים על השאלות של Claude.</li>
+      <li>בסוף מבקשים: <em>"תריץ את כל הבדיקות, תבדוק בדפדפן, תריץ security-review, תפתח PR ל-dev ותכתוב רשומה ב-agent-log"</em>.</li>
+    </ol>
+  </section>
+
+  <nav class="box" style="margin-top:12px" aria-label="תוכן העניינים"><strong>תוכן</strong><ol id="toc"></ol></nav>
+
+  <h2>רמה 1 – מתחילים</h2>
+  <p class="level-note">מריצים את הפרויקט ומבצעים שינויים שרואים מיד על המסך.</p>
+  <div class="tasks">
+
+    <details class="task" data-id="run">
+      <summary><span class="n">1</span><span class="title">להריץ את הפרויקט</span><span class="tag">בסיס</span><span class="time">15 דק'</span></summary>
+      <p class="simple"><strong>במילים פשוטות:</strong> מפעילים את האתר על המחשב שלכם כדי לראות אותו עובד. זה הצעד הראשון לפני כל שינוי.</p>
+      <h4>מטרה</h4><p>האפליקציה עולה בדפדפן, והשרת עונה.</p>
+      <h4>צעדים</h4>
+      <ol class="steps">
+        <li>מוודאים שיש קובץ <code>backend/.env</code>. אם אין, מעתיקים אותו מ-<code>.env.example</code>.</li>
+        <li>מדביקים את הפרומפט.</li>
+        <li>פותחים את <code>http://localhost:5500</code>.</li>
+      </ol>
+      <h4>פרומפט</h4>
+      <div class="prompt">תריץ את האפליקציה: את השרת (backend) על פורט 8000 ואת ה-frontend על פורט 5500, לפי README.md. אם פורט תפוס, תגיד לי מה תופס אותו לפני שאתה עושה משהו. בסוף תבדוק ש-/api/health עונה ותן לי את הקישור.</div>
+      <h4>בודקים שעבד</h4>
+      <ul class="checks"><li>דף הבית נטען בלי שגיאות בקונסול (F12).</li><li><code>http://127.0.0.1:8000/api/health</code> מחזיר <code>"status":"ok"</code>.</li></ul>
+    </details>
+
+    <details class="task" data-id="brand">
+      <summary><span class="n">2</span><span class="title">צבעים, גופן ולוגו</span><span class="tag">UI</span><span class="time">30 דק'</span></summary>
+      <p class="simple"><strong>במילים פשוטות:</strong> משנים לאתר את הצבעים, את סוג האותיות ואת הלוגו כדי שייראה כמו העסק שלכם.</p>
+      <h4>מטרה</h4><p>מחליפים את המראה הכללי בשינוי אחד מרוכז, בלי לשבור את הנגישות.</p>
+      <h4>צעדים</h4>
+      <ol class="steps">
+        <li>בוחרים צבע ראשי וגופן עברי (למשל Heebo או Assistant).</li>
+        <li>מדביקים את הפרומפט ומשלימים בו את הבחירות שלכם.</li>
+        <li>עוברים על כל העמודים ובודקים שהשינוי הגיע לכולם.</li>
+      </ol>
+      <h4>פרומפט</h4>
+      <div class="prompt">אני רוצה לשנות את המראה של האתר: צבע ראשי [צבע], גופן [גופן]. תרכז את הצבעים במשתני CSS במקום אחד ותחליף את כל המקומות שבהם הצבע כתוב ישירות. תוודא שהניגודיות עומדת ב-WCAG AA (4.5:1 לטקסט). אל תשנה את המבנה של העמודים.</div>
+      <h4>בודקים שעבד</h4>
+      <ul class="checks"><li>כל העמודים בצבע החדש.</li><li>ב-DevTools, בלשונית Lighthouse, ציון הנגישות לא ירד.</li></ul>
+      <p class="tip">טיפ: אפשר לבקש קודם "תציע לי 3 פלטות צבעים שמתאימות לנגרייה, עם ניגודיות תקינה" ורק אז לבחור.</p>
+    </details>
+
+    <details class="task" data-id="states">
+      <summary><span class="n">3</span><span class="title">טעינה, שגיאה ומצב ריק</span><span class="tag">UX</span><span class="time">45 דק'</span></summary>
+      <p class="simple"><strong>במילים פשוטות:</strong> דואגים שהאתר תמיד יגיד למשתמש מה קורה: "טוען...", "משהו השתבש, נסה שוב" או "אין עדיין כלום", במקום מסך שלא זז.</p>
+      <h4>מטרה</h4><p>המשתמש תמיד יודע מה קורה: משהו נטען, משהו נכשל, או שאין עדיין מה להציג.</p>
+      <h4>צעדים</h4>
+      <ol class="steps">
+        <li>מכבים את השרת ומנסים להשתמש באפליקציה. רושמים כל מקום שבו "לא קורה כלום".</li>
+        <li>מדביקים את הפרומפט עם הרשימה.</li>
+        <li>בודקים כל מקום ברשימה שוב, פעם עם השרת דולק ופעם כשהוא כבוי.</li>
+      </ol>
+      <h4>פרומפט</h4>
+      <div class="prompt">תעבור על כל הקריאות לשרת ב-frontend ותוסיף לכל אחת מהן: מצב טעינה (spinner או טקסט "טוען..."), הודעת שגיאה ידידותית בעברית עם כפתור "נסה שוב", ומצב ריק כשאין נתונים. ההודעות צריכות להיקרא גם בקורא מסך (role="status" או role="alert"). המקומות שמצאתי: [הרשימה שלכם].</div>
+      <h4>בודקים שעבד</h4>
+      <ul class="checks"><li>כשהשרת כבוי מופיעה הודעה, ו"נסה שוב" עובד אחרי שמפעילים אותו.</li><li>ברשת איטית (DevTools, לשונית Network, מצב Slow 3G) רואים את מצב הטעינה.</li></ul>
+    </details>
+
+    <details class="task" data-id="a11y">
+      <summary><span class="n">4</span><span class="title">נגישות (תקן 5568)</span><span class="tag">נגישות</span><span class="time">שעה–שעתיים</span></summary>
+      <p class="simple"><strong>במילים פשוטות:</strong> מתאימים את האתר לאנשים עם מוגבלות: אפשר להגדיל טקסט, להשתמש בו רק עם מקלדת, ולשמוע אותו בקורא מסך. בישראל זו גם חובה לפי חוק.</p>
+      <h4>מטרה</h4><p>האתר עומד בתקן הישראלי 5568 (WCAG 2.0 AA). יש בו תפריט נגישות, הצהרת נגישות, וניווט מלא במקלדת.</p>
+      <h4>צעדים</h4>
+      <ol class="steps">
+        <li>קוראים את הדף "הנגשת אתרי אינטרנט" באתר כל זכות כדי להבין מה נדרש.</li>
+        <li>מדביקים את הפרומפט.</li>
+        <li>מנווטים באתר <strong>רק במקלדת</strong> (Tab, Shift+Tab, Enter, Escape).</li>
+        <li>מתקינים את התוסף axe DevTools בכרום ומריצים אותו על כל עמוד.</li>
+        <li>מבקשים מ-Claude לתקן כל ממצא שהתוסף מצא.</li>
+      </ol>
+      <h4>פרומפט</h4>
+      <div class="prompt">תוסיף נגישות לאתר לפי תקן ישראלי 5568 / WCAG 2.0 AA:
+1. תפריט נגישות צף בכל העמודים: הגדלת טקסט, ניגודיות גבוהה, גווני אפור, הדגשת קישורים, גופן קריא, עצירת אנימציות, סמן גדול, איפוס. ההגדרות נשמרות ב-localStorage.
+2. קישור "דלג לתוכן" בראש כל עמוד.
+3. עמוד "הצהרת נגישות" בעברית עם קישור מהפוטר.
+4. מסגרת פוקוס ברורה, ותמיכה ב-prefers-reduced-motion.
+5. תעבור על כל העמודים ותתקן שגיאות ניגודיות, aria-label חסרים ו-alt לתמונות.
+התפריט חייב לעבוד במקלדת: Escape סוגר אותו ומחזיר את הפוקוס לכפתור.</div>
+      <h4>בודקים שעבד</h4>
+      <ul class="checks"><li>axe מראה 0 הפרות בכל עמוד.</li><li>הלחיצה הראשונה על Tab מגיעה ל"דלג לתוכן".</li><li>הגדרה שנבחרה נשמרת גם במעבר לעמוד אחר.</li><li>בקורא המסך NVDA (חינמי) התפריט מוקרא כמו שצריך.</li></ul>
+    </details>
+  </div>
+
+  <h2>רמה 2 – שיפור חוויה</h2>
+  <p class="level-note">שיפורים שהמשתמש מרגיש: מובייל, מצב כהה והדרכה.</p>
+  <div class="tasks">
+
+    <details class="task" data-id="mobile">
+      <summary><span class="n">5</span><span class="title">התאמה למובייל</span><span class="tag">UI</span><span class="time">שעה–שעתיים</span></summary>
+      <p class="simple"><strong>במילים פשוטות:</strong> דואגים שהאתר ייראה טוב ויהיה נוח לשימוש גם בטלפון, לא רק במחשב.</p>
+      <h4>מטרה</h4><p>כל עמוד שמיש בטלפון ברוחב 375px: אין גלילה לצדדים, הכפתורים גדולים מספיק, והתלת-ממד מתאים את עצמו למסך.</p>
+      <h4>צעדים</h4>
+      <ol class="steps">
+        <li>ב-DevTools לוחצים על Toggle device toolbar (Ctrl+Shift+M) ובוחרים iPhone SE.</li>
+        <li>מצלמים מסך של כל בעיה.</li>
+        <li>מדביקים את הפרומפט ומצרפים את צילומי המסך (גוררים אותם לטרמינל).</li>
+      </ol>
+      <h4>פרומפט</h4>
+      <div class="prompt">תתאים את האתר למובייל (375px עד 768px). בכל עמוד: בלי גלילה אופקית, אזורי לחיצה בגודל 44x44 לפחות, טקסט בגודל 16px לפחות, ואת לוח העריכה ליד התלת-ממד להעביר מתחת לקנבס או למגירה תחתונה. הקנבס התלת-ממדי צריך להתאים את גודלו כשמסובבים את הטלפון. מצורפים צילומי מסך של הבעיות.</div>
+      <h4>בודקים שעבד</h4>
+      <ul class="checks"><li>אין גלילה לצדדים בשום עמוד.</li><li>אפשר לעצב ארון שלם מהטלפון ולשלוח בקשה.</li></ul>
+    </details>
+
+    <details class="task" data-id="dark">
+      <summary><span class="n">6</span><span class="title">מצב כהה</span><span class="tag">UI</span><span class="time">שעה</span></summary>
+      <p class="simple"><strong>במילים פשוטות:</strong> מוסיפים לאתר גרסה עם רקע כהה, שנעימה לעיניים בלילה, וכפתור שמחליף בין בהיר לכהה.</p>
+      <h4>מטרה</h4><p>האתר עובר למצב כהה לפי הגדרות המערכת, ויש גם כפתור להחלפה ידנית.</p>
+      <h4>פרומפט</h4>
+      <div class="prompt">תוסיף מצב כהה: ברירת המחדל לפי prefers-color-scheme, וכפתור להחלפה בכותרת שנשמר ב-localStorage. תשתמש במשתני ה-CSS הקיימים. גם התאורה והרקע בסצנת התלת-ממד צריכים להתאים. הניגודיות חייבת לעמוד ב-AA גם במצב כהה.</div>
+      <h4>בודקים שעבד</h4>
+      <ul class="checks"><li>הבחירה נשמרת אחרי רענון.</li><li>axe לא מוצא בעיות ניגודיות במצב כהה.</li><li>הארון בתלת-ממד עדיין נראה טוב.</li></ul>
+    </details>
+
+    <details class="task" data-id="onboarding">
+      <summary><span class="n">7</span><span class="title">סיור היכרות למשתמש חדש</span><span class="tag">UX</span><span class="time">שעה–שעתיים</span></summary>
+      <p class="simple"><strong>במילים פשוטות:</strong> מי שנכנס לאתר בפעם הראשונה מקבל הדרכה קצרה, כמה חלונות קטנים שמראים לו איך מעצבים ארון.</p>
+      <h4>מטרה</h4><p>מי שנכנס בפעם הראשונה מקבל סיור קצר של 3–4 צעדים שמסביר איך מעצבים ארון.</p>
+      <h4>פרומפט</h4>
+      <div class="prompt">תוסיף סיור היכרות לעמוד העורך בפעם הראשונה שנכנסים: 4 צעדים (מידות, פנים הארון, חזית, שליחה). כל צעד מדגיש את האזור הרלוונטי ומציג הסבר קצר עם "הבא", "דלג" ו"אל תציג שוב". בלי ספרייה חיצונית. הסיור צריך לעבוד במקלדת, לנהל את הפוקוס, ו-Escape סוגר אותו.</div>
+      <h4>בודקים שעבד</h4>
+      <ul class="checks"><li>הסיור מופיע רק בכניסה הראשונה.</li><li>אפשר לעבור את כולו במקלדת בלבד.</li></ul>
+    </details>
+
+    <details class="task" data-id="review-ux">
+      <summary><span class="n">8</span><span class="title">ביקורת UX/UI על ידי סוכן מעצב</span><span class="tag">UX + סוכן</span><span class="time">שעה</span></summary>
+      <p class="simple"><strong>במילים פשוטות:</strong> מבקשים מ"מעצב וירטואלי" לעבור על האתר ולהגיד מה מבלבל או לא נוח, ואז מתקנים את הדברים החשובים.</p>
+      <h4>מטרה</h4><p>סוכן מעצב עובר על המסכים, מדרג את הבעיות לפי חומרה, ואנחנו מתקנים את 5 החשובות.</p>
+      <h4>צעדים</h4>
+      <ol class="steps">
+        <li>מדביקים את הפרומפט הראשון. Claude יפעיל את סוכן <code>ux-ui-designer</code>.</li>
+        <li>קוראים את הדוח ובוחרים 5 בעיות לתיקון.</li>
+        <li>מדביקים את הפרומפט השני עם המספרים שבחרתם.</li>
+      </ol>
+      <h4>פרומפט 1</h4>
+      <div class="prompt">תפעיל את סוכן ux-ui-designer לביקורת על כל מסכי הלקוח (index, configurator, interior, review, confirmation). אני רוצה טבלה עם: מסך, בעיה, למה זה מפריע למשתמש, חומרה (גבוהה/בינונית/נמוכה) והצעת תיקון. אל תשנה קוד בשלב הזה.</div>
+      <h4>פרומפט 2</h4>
+      <div class="prompt">תתקן את הבעיות [מספרים] מהטבלה. אחרי כל תיקון תצלם את המסך לפני ואחרי.</div>
+      <p class="tip">טיפ: אפשר גם לבקש מ-Claude לעצב מסך חדש ב-Stitch (סקיל stitch-design) ורק אחר כך לממש אותו.</p>
+    </details>
+  </div>
+
+  <h2>רמה 3 – סוכנים</h2>
+  <p class="level-note">מוסיפים סוכנים: לאפליקציה עצמה, ול-Claude Code כדי שיעבוד לפי הכללים שלנו.</p>
+  <div class="tasks">
+
+    <details class="task" data-id="subagent">
+      <summary><span class="n">9</span><span class="title">סוכן משנה ב-Claude Code שמריץ בדיקות</span><span class="tag">סוכן</span><span class="time">30 דק'</span></summary>
+      <p class="simple"><strong>במילים פשוטות:</strong> מלמדים את Claude עוזר קבוע שתפקידו לבדוק שהקוד לא נשבר, ושמחזיר תשובה קצרה וברורה.</p>
+      <h4>מטרה</h4><p>הבקשה "תריץ בדיקות" מפעילה סוכן ייעודי שמחזיר סיכום קצר, בלי פלט ארוך.</p>
+      <h4>צעדים</h4>
+      <ol class="steps">
+        <li>מדביקים את הפרומפט.</li>
+        <li>פותחים את הקובץ <code>.claude/agents/test-runner.md</code> שנוצר וקוראים אותו.</li>
+        <li>מפעילים מחדש את <code>claude</code> וכותבים "תריץ בדיקות".</li>
+      </ol>
+      <h4>פרומפט</h4>
+      <div class="prompt">צור סוכן משנה לפרויקט ב-.claude/agents/test-runner.md: הוא מריץ את חבילת הבדיקות של ה-backend ושל ה-frontend (הפקודות ב-CLAUDE.md) ומחזיר רק סיכום: כמה בדיקות עברו, כמה נכשלו, ולכל כישלון את שם הבדיקה ואת השורה שנכשלה. הכלים שלו: Bash ו-Read בלבד. הוא לא מתקן קוד.</div>
+      <h4>בודקים שעבד</h4>
+      <ul class="checks"><li>שוברים בכוונה בדיקה אחת. הסוכן מצביע עליה, ואחר כך מחזירים את המצב.</li></ul>
+    </details>
+
+    <details class="task" data-id="chat">
+      <summary><span class="n">10</span><span class="title">עוזר AI בצ'אט טקסט</span><span class="tag">סוכן באפליקציה</span><span class="time">חצי יום</span></summary>
+      <p class="simple"><strong>במילים פשוטות:</strong> מוסיפים לאתר עוזר חכם בצ'אט. הלקוח כותב מה הוא רוצה, למשל "תוסיף מגירה", והעוזר מציע את השינוי. הוא קורה רק אחרי שהלקוח מאשר.</p>
+      <h4>מטרה</h4><p>הלקוח כותב "תוסיף מגירה משמאל". הסוכן מציע שינוי, הלקוח מאשר או דוחה, ואפשר לבטל.</p>
+      <h4>צעדים</h4>
+      <ol class="steps">
+        <li>מוסיפים מפתח API לקובץ <code>backend/.env</code>. <strong>לא</strong> כותבים אותו בקוד ולא עושים לו commit.</li>
+        <li>מדביקים את הפרומפט.</li>
+        <li>מבקשים מ-Claude להראות את הבדיקות עם מודל מזויף, כדי לבדוק בלי לשלם על קריאות.</li>
+        <li>מנסים 5 בקשות שונות, כולל אחת שאי אפשר לבצע (ארון ברוחב 10 מטר).</li>
+      </ol>
+      <h4>פרומפט</h4>
+      <div class="prompt">תוסיף עוזר AI בצ'אט טקסט לעמוד העורך. הלקוח כותב בקשה, השרת שולח למודל את הבקשה ואת מצב העיצוב, והמודל מחזיר תשובה ורשימת פעולות. השרת בודק את הפעולות עם אותם כללים של עריכה ידנית ומחזיר הצעה. הסוכן לא משנה את העיצוב בעצמו: מוצג כרטיס עם "אשר" ו"דחה", ואחרי אישור יש "בטל". המפתח נקרא רק מ-.env, יש הגבלת קצב, ושגיאות מהספק לא נחשפות ללקוח. תכתוב בדיקות עם מודל מזויף.</div>
+      <h4>בודקים שעבד</h4>
+      <ul class="checks"><li>"דחה" לא משנה כלום, ו"אשר" מעדכן את התלת-ממד.</li><li>בקשה לא חוקית מקבלת הסבר ולא שינוי.</li><li><code>git grep</code> על המפתח לא מוצא כלום.</li></ul>
+    </details>
+
+    <details class="task" data-id="voice">
+      <summary><span class="n">11</span><span class="title">סוכן קולי</span><span class="tag">סוכן באפליקציה</span><span class="time">יום</span></summary>
+      <p class="simple"><strong>במילים פשוטות:</strong> אותו עוזר חכם, אבל מדברים איתו בקול במקום להקליד, והוא עונה בקול.</p>
+      <h4>מטרה</h4><p>הלקוח לוחץ "דבר איתי", מדבר בעברית ושומע תשובה. השינויים עוברים דרך אותו מנגנון הצעה ואישור כמו בצ'אט.</p>
+      <h4>צעדים</h4>
+      <ol class="steps">
+        <li>קודם מסיימים את משימה 10. הסוכן הקולי משתמש באותו "מוח".</li>
+        <li>מבקשים מ-Claude להשוות דרכים לבנות סוכן קולי ולהוציא קובץ HTML עם ההשוואה (פרומפט 1).</li>
+        <li>בוחרים ארכיטקטורה ומדביקים את פרומפט 2.</li>
+        <li>בודקים בכרום ומאשרים גישה למיקרופון.</li>
+      </ol>
+      <h4>פרומפט 1 – החלטה</h4>
+      <div class="prompt">אני רוצה להוסיף סוכן קולי לעורך. תשווה בין הארכיטקטורות האפשריות (speech-to-speech ישיר בדפדפן דרך WebRTC, או שרשרת של זיהוי דיבור, מודל טקסט והקראה) מבחינת השהיה, עלות, אבטחה ותמיכה בעברית, ותוציא לי קובץ HTML עם המלצה. אל תבנה כלום עדיין.</div>
+      <h4>פרומפט 2 – בנייה</h4>
+      <div class="prompt">תבנה את הסוכן הקולי לפי [הארכיטקטורה שבחרתי]. כפתור "דבר איתי" בפאנל העוזר, עם חיווי ברור כשהמיקרופון פעיל וכפתור עצירה. הדפדפן לא מחזיק מפתח API: השרת שלנו פותח את הסשן. בקשות לשינוי עוברות דרך אותו endpoint של ההצעות מהצ'אט, עם אישור, דחייה וביטול. אם אין מיקרופון או שהגישה נדחתה, מציגים הודעה ומשאירים את הצ'אט בטקסט פעיל.</div>
+      <h4>בודקים שעבד</h4>
+      <ul class="checks"><li>אמירת "תוסיף מדף" מציגה כרטיס הצעה.</li><li>אחרי דחיית הגישה למיקרופון מופיעה הודעה ברורה.</li><li>ב-DevTools, בלשונית Network, אין מפתח API באף בקשה.</li></ul>
+      <p class="tip">טיפ: יש לנו כבר דוגמה מלאה בפרויקט: <code>docs/voice-agent-decision.html</code> ו-<code>frontend/js/ai/assistant.js</code>.</p>
+    </details>
+
+    <details class="task" data-id="team">
+      <summary><span class="n">12</span><span class="title">צוות סוכנים שבודק PR</span><span class="tag">ריבוי סוכנים</span><span class="time">שעה</span></summary>
+      <p class="simple"><strong>במילים פשוטות:</strong> כמה "בודקים" וירטואליים עוברים על הקוד בבת אחת, כל אחד מזווית אחרת (אבטחה, בדיקות, התאמה לדרישות), ואנחנו מחליטים מה מההערות שלהם נכון.</p>
+      <h4>מטרה</h4><p>שלושה סוכנים בודקים במקביל PR גדול (למשל של משימה 11), ואנחנו מחליטים מה מהממצאים אמיתי.</p>
+      <h4>פרומפט</h4>
+      <div class="prompt">תפעיל במקביל שלושה סוכנים על השינויים בענף מול dev: security-reviewer (אבטחה), tdd-guide (כיסוי בדיקות), ו-code-reviewer (התאמה ל-PRD.md ול-CLAUDE.md). תאחד את הממצאים לטבלה אחת: ממצא, איזה סוכן מצא אותו, חומרה, אמיתי או רעש ולמה. אל תתקן לפני שאני מאשר.</div>
+      <h4>בודקים שעבד</h4>
+      <ul class="checks"><li>יש טבלה, ולכל ממצא החלטה: תוקן או נדחה, עם סיבה.</li><li>ההחלטות מתועדות ב-<code>agent-log</code>.</li></ul>
+    </details>
+  </div>
+
+  <h2>רמה 4 – עלייה לאוויר</h2>
+  <div class="tasks">
+    <details class="task" data-id="deploy">
+      <summary><span class="n">13</span><span class="title">העלאה ל-Railway</span><span class="tag">DevOps</span><span class="time">חצי יום</span></summary>
+      <p class="simple"><strong>במילים פשוטות:</strong> מעלים את האתר לאינטרנט כדי שכל אחד יוכל להיכנס אליו: גרסת ניסיון לבדיקות וגרסה אמיתית ללקוחות.</p>
+      <h4>מטרה</h4><p>שתי סביבות: staging מהענף dev ו-production מהענף main, לכל אחת סודות ובסיס נתונים משלה.</p>
+      <h4>צעדים</h4>
+      <ol class="steps">
+        <li>פותחים חשבון ב-Railway ומתחברים (<code>railway login</code>).</li>
+        <li>מדביקים את הפרומפט. Claude ישתמש בסקיל <code>railway-provision</code>.</li>
+        <li>מכניסים את הסודות ידנית בממשק של Railway. לא מדביקים אותם בצ'אט.</li>
+      </ol>
+      <h4>פרומפט</h4>
+      <div class="prompt">תעלה את הפרויקט ל-Railway עם שתי סביבות: staging שמחוברת לענף dev ו-production שמחוברת ל-main. בכל סביבה שירות backend ושירות frontend. כתובת ה-API ב-frontend צריכה להגיע מהגדרה ולא להיות כתובה בקוד. תגיד לי אילו משתני סביבה להכניס ידנית ואיפה.</div>
+      <h4>בודקים שעבד</h4>
+      <ul class="checks"><li>בשתי הסביבות <code>/api/health</code> מחזיר ok.</li><li>אחרי מיזוג ל-dev רק staging מתעדכן.</li></ul>
+    </details>
+  </div>
+</main>
+<script>
+  const KEY = 'practice-tasks-done';
+  const done = new Set(JSON.parse(localStorage.getItem(KEY) || '[]'));
+  const tasks = document.querySelectorAll('details.task');
+  const progress = document.getElementById('progress');
+  const toc = document.getElementById('toc');
+  const render = () => { progress.textContent = `הושלמו ${done.size} מתוך ${tasks.length}.`; };
+
+  tasks.forEach((task) => {
+    const id = task.dataset.id;
+    task.id = id;
+    const item = document.createElement('li');
+    item.innerHTML = `<a href="#${id}"></a>`;
+    item.firstChild.textContent = task.querySelector('.title').textContent;
+    item.firstChild.addEventListener('click', () => { task.open = true; });
+    toc.append(item);
+
+    const label = document.createElement('label');
+    label.className = 'check';
+    label.innerHTML = '<input type="checkbox"> סיימתי את המשימה';
+    const box = label.querySelector('input');
+    box.checked = done.has(id);
+    task.classList.toggle('is-done', box.checked);
+    box.addEventListener('change', () => {
+      box.checked ? done.add(id) : done.delete(id);
+      task.classList.toggle('is-done', box.checked);
+      localStorage.setItem(KEY, JSON.stringify([...done]));
+      render();
+    });
+    task.append(label);
+  });
+
+  document.querySelectorAll('.prompt').forEach((block) => {
+    const text = block.textContent;
+    const button = document.createElement('button');
+    button.className = 'copy';
+    button.type = 'button';
+    button.textContent = 'העתק';
+    button.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(text); button.textContent = 'הועתק ✓'; }
+      catch { button.textContent = 'סמנו והעתיקו ידנית'; }
+      setTimeout(() => { button.textContent = 'העתק'; }, 1800);
+    });
+    block.prepend(button);
+  });
+  render();
+</script>
+</body>
+</html>
