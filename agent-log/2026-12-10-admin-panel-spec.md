@@ -32,3 +32,16 @@ The user pasted the questionnaire answers (see `docs/admin-panel/spec.md` §1).
   phase 7. Spec marked approved; §9 now holds only the open provider and close-outcome decisions.
 - Next: implementation step 1 (roles, RLS, status migration) on a new branch from `dev`, after this
   spec branch is merged by PR.
+
+## Update: PR and running the app
+- `origin` (JonathanZouari) refuses pushes from the `AIEinat` account (403). Pushed to the `fork`
+  remote and opened PR #27 from `AIEinat:feature/admin-panel-spec` into `dev`:
+  https://github.com/JonathanZouari/ai-wardrobe-configurator/pull/27 (same route as PR #26).
+- Before the PR: backend pytest 93 passed / 5 skipped, geometry tests 5/5, security-review with no
+  findings (docs and a standalone page only).
+- Run: backend (8000) and frontend (5500) were already running from an earlier session; 5500
+  serves this repo's frontend. Smoke: `/api/health` ok, `/api/catalog` ok, `POST /api/designs`
+  built an 18-component hinged 1800×2400×600 design, customer and staff pages return 200.
+- Local `backend/.env` has DATABASE_URL, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY and
+  OPENAI_API_KEY empty, so locally: staff sign-in answers 503 ("not configured"), submissions
+  are unavailable, drafts stay in the browser, and the assistant is off.
