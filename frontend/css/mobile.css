@@ -126,7 +126,8 @@
   }
   .m-sheet-handle::before { content: ""; inline-size: 40px; block-size: 5px; border-radius: 999px; background: #9a9088; }
   .m-sheet-handle:focus-visible { outline: 2px solid #c2652a; outline-offset: -4px; }
-  #cfg-viewport > .absolute.bottom-4 { inset-block-end: calc(88px + 0.75rem); }
+  /* status and hint ride above the sheet and the two floating buttons */
+  #cfg-viewport > .absolute.bottom-4 { inset-block-end: calc(var(--mobile-bottom-offset) + 84px); transition: inset-block-end 0.25s ease; }
 }
 @media (max-width: 767px) and (prefers-reduced-motion: reduce) {
   #cfg-inspector.m-sheet { transition: none; }

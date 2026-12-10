@@ -1,5 +1,7 @@
 // Single place the frontend talks to the backend. Set window.APP_CONFIG.apiBaseUrl per environment.
-const API_BASE_URL = window.APP_CONFIG?.apiBaseUrl ?? 'http://127.0.0.1:8000';
+// Default: the backend on port 8000 of the host that served the page (127.0.0.1 or localhost locally,
+// the computer's LAN address when testing from a phone).
+const API_BASE_URL = window.APP_CONFIG?.apiBaseUrl ?? `${location.protocol}//${location.hostname}:8000`;
 
 async function request(path, options = {}) {
   const response = await fetch(`${API_BASE_URL}${path}`, {

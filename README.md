@@ -34,7 +34,7 @@ pytest
 Frontend unit tests (Node 22):
 
 ```bash
-node --test frontend/tests/geometry.test.mjs
+node --test frontend/tests/
 ```
 
 Health check: <http://127.0.0.1:8000/api/health>. The 3D configurator page needs the backend running: it asks `POST /api/designs` for the design it renders.
@@ -44,6 +44,21 @@ Frontend: serve the folder with any static server on port 5500 (the origin the b
 ```bash
 python -m http.server 5500 --directory frontend
 ```
+
+## Test on a phone
+
+The customer pages have phone layouts from 360px wide, in portrait and landscape (`frontend/css/mobile.css`,
+`frontend/js/mobile/`). To try them on a real phone on the same Wi-Fi as your computer:
+
+```bash
+python -m http.server 5500 --bind 0.0.0.0 --directory frontend
+cd backend && CORS_ORIGINS="http://localhost:5500,http://127.0.0.1:5500,http://<computer-LAN-IP>:5500"   .venv/Scripts/python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
+
+Then open `http://<computer-LAN-IP>:5500` on the phone. The frontend calls the backend on port 8000 of
+whatever host served the page. The microphone needs HTTPS or `localhost`, so over the LAN the assistant
+works by text only. On Android, `chrome://inspect` port forwarding of 5500 and 8000 keeps `localhost`
+and the microphone working. Your firewall may ask to allow Python on the private network.
 
 ## Design assistant (voice and text)
 
