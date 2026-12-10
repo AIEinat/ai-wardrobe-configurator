@@ -195,3 +195,31 @@
   .m-assistant-fab, #a11y-root { transition: none; }
   .m-assistant-fab--live::after { animation: none; }
 }
+
+/* ---------- remaining pages: large text and touch targets ---------- */
+@media (max-width: 767px), (max-height: 499px) and (orientation: landscape) {
+  /* The brand gives way to the action button at large text sizes. */
+  #site-header > div > :first-child { min-width: 0; flex: 1 1 auto; overflow: hidden; }
+  #site-header a[href="index.html"] { min-width: 0; max-width: 100%; }
+  #site-header a[href="index.html"] > div { min-width: 0; }
+  #site-header a[href="index.html"] span { display: block; overflow: hidden; text-overflow: ellipsis; }
+  #site-header > div > :last-child:not(:first-child) { flex: none; }
+  #site-header > div > :last-child:not(:first-child) a,
+  #site-header > div > :last-child:not(:first-child) button { font-size: 0.6875rem; letter-spacing: 0.02em; }
+  .m-stepnav__label { max-width: 100%; }
+
+  footer a { display: inline-flex; align-items: center; min-height: 44px; }
+  #bays-minus, #bays-plus { min-width: 44px; min-height: 44px; }
+  /* ai-proposal: the finish swatch row wraps instead of widening the page */
+  main .flex.items-center.gap-4:has(> .flex.items-center.gap-2.5),
+  main .justify-between:has(> .flex.items-center.gap-4 > .flex.items-center.gap-2.5) { flex-wrap: wrap; row-gap: 0.75rem; }
+}
+
+/* Enlarged text from the accessibility menu (a11y.js sets an inline font-size on <html>):
+   rows wrap and long words break instead of widening the page. */
+@media (max-width: 767px), (max-height: 499px) and (orientation: landscape) {
+  html[style*="font-size"] main .flex:not(.flex-col) { flex-wrap: wrap; }
+  html[style*="font-size"] main :is(h1, h2, h3, p, span, a, button, label) { overflow-wrap: anywhere; }
+  html[style*="font-size"] main .whitespace-nowrap { white-space: normal; }
+  html[style*="font-size"] .m-stepnav__n { inline-size: 1.25rem; block-size: 1.25rem; font-size: 0.625rem; }
+}
