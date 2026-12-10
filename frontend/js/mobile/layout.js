@@ -16,7 +16,26 @@ export function layoutFor({ width, height }) {
 
 export const isPhone = (layout) => layout !== 'desktop';
 
-export const currentLayout = () => layoutFor({ width: window.innerWidth, height: window.innerHeight });
+// Some phone browsers shrink the window when the on-screen keyboard opens. While a field is being
+// edited and the width has not changed, keep the layout the page already had.
+export function stableLayout(prev, size, { editing }) {
+  if (prev && editing && size.width === prev.width) return prev.layout;
+  return layoutFor(size);
+}
+
+let lastLayout = null;
+const isEditing = () => {
+  const el = document.activeElement;
+  return Boolean(el) && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable);
+};
+
+export function currentLayout() {
+  const size = { width: window.innerWidth, height: window.innerHeight };
+  const editing = isEditing();
+  const layout = stableLayout(lastLayout, size, { editing });
+  if (!(editing && lastLayout && layout === lastLayout.layout && size.width === lastLayout.width)) lastLayout = { layout, ...size };
+  return layout;
+}
 
 // Desktop keeps today's settings. Phones cap the pixel ratio, skip antialiasing where the screen is
 // dense enough to hide jagged edges, and keep shadows only on capable hardware (unknown counts as weak).

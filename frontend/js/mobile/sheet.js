@@ -24,11 +24,18 @@ export function snapSheet({ height, velocity, heights }) {
 
 export const nextSnap = (snap) => SNAPS[(SNAPS.indexOf(snap) + 1) % SNAPS.length];
 
+// What the floating buttons ride on: the sheet height, but never above the half snap, so at full
+// height they stay clear of the header and the step bar.
+export const publishedOffset = (height, heights) => Math.min(height, heights.half);
+
 let active = null;
 let lastSnap = 'peek'; // survives a rotation to landscape and back
 
+// Returns true when a sheet is mounted (phone portrait), so callers know the panel moved.
 export function ensureSheetOpen(min = 'half') {
-  if (active && SNAPS.indexOf(active.getSnap()) < SNAPS.indexOf(min)) active.setSnap(min);
+  if (!active) return false;
+  if (SNAPS.indexOf(active.getSnap()) < SNAPS.indexOf(min)) active.setSnap(min);
+  return true;
 }
 
 export function mountSheet(inspector, { onResize = () => {} } = {}) {
@@ -47,7 +54,7 @@ export function mountSheet(inspector, { onResize = () => {} } = {}) {
   function apply(px, animate = true) {
     inspector.classList.toggle('m-sheet--dragging', !animate);
     inspector.style.height = `${px}px`;
-    root.style.setProperty('--mobile-bottom-offset', `${px}px`);
+    root.style.setProperty('--mobile-bottom-offset', `${publishedOffset(px, heights)}px`);
     onResize(px);
   }
   function setSnap(name) {
@@ -61,6 +68,8 @@ export function mountSheet(inspector, { onResize = () => {} } = {}) {
   // ---------- drag ----------
   let drag = null;
   function onDown(event) {
+    if (!event.isPrimary) return;
+    suppressClick = false; // a touch drag may have cancelled the click that would have cleared it
     drag = { startY: event.clientY, startH: inspector.getBoundingClientRect().height, moved: false, trail: [] };
     handle.setPointerCapture(event.pointerId);
   }

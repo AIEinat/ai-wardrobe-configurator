@@ -148,7 +148,7 @@ function createTour() {
     // Phone configurator: open the editing sheet fully first, so the target is not hidden in it.
     if (el.closest('#cfg-inspector')) {
       import('./mobile/sheet.js').then(({ ensureSheetOpen }) => {
-        ensureSheetOpen('full');
+        if (!ensureSheetOpen('full')) return; // desktop and landscape: no sheet, nothing changes
         setTimeout(() => { el.scrollIntoView({ block: 'start' }); schedule(); }, 300);
       });
     }

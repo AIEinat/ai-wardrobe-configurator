@@ -23,6 +23,12 @@ for (const page of CUSTOMER_PAGES) {
     const html = readFileSync(frontend(page), 'utf8');
     assert.ok(html.includes('css/mobile.css'), 'links css/mobile.css');
     assert.ok(html.includes('viewport-fit=cover'), 'viewport meta has viewport-fit=cover');
+    assert.ok(html.includes('interactive-widget=resizes-visual'), 'keyboard resizes only the visual viewport');
     assert.ok(html.includes('id="site-header"'), 'header has id="site-header"');
   });
 }
+
+test('phone body clears the notch on the sides (landscape)', () => {
+  const css = readFileSync(frontend('css/mobile.css'), 'utf8');
+  assert.match(css, /body\s*\{[^}]*padding-inline:\s*env\(safe-area-inset-left[^}]*\}/);
+});

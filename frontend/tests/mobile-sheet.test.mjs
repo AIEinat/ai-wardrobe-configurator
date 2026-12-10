@@ -32,3 +32,10 @@ test('nextSnap cycles peek, half, full and back', () => {
   assert.equal(nextSnap('half'), 'full');
   assert.equal(nextSnap('full'), 'peek');
 });
+
+test('publishedOffset: floating buttons never ride higher than the half snap', async () => {
+  const { publishedOffset } = await import('../js/mobile/sheet.js');
+  assert.equal(publishedOffset(88, heights), 88);
+  assert.equal(publishedOffset(350, heights), 350);
+  assert.equal(publishedOffset(676, heights), 350);
+});

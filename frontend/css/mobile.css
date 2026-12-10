@@ -224,3 +224,15 @@
   html[style*="font-size"] main .whitespace-nowrap { white-space: normal; }
   html[style*="font-size"] .m-stepnav__n { inline-size: 1.25rem; block-size: 1.25rem; font-size: 0.625rem; }
 }
+
+/* ---------- notch / home indicator on the sides (landscape) ---------- */
+@media (max-width: 767px), (max-height: 499px) and (orientation: landscape) {
+  body { padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px); }
+}
+@media (max-height: 499px) and (orientation: landscape) {
+  .cfg-topbar { inset-inline-start: max(0.5rem, env(safe-area-inset-left)); }
+  #cfg-inspector {
+    padding-inline-end: max(1rem, env(safe-area-inset-right));
+    padding-block-end: max(1rem, env(safe-area-inset-bottom));
+  }
+}

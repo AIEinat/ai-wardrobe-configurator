@@ -47,3 +47,12 @@ test('assistantMode: panel on desktop, floating button on phones', () => {
   assert.equal(assistantMode('phone-portrait'), 'fab');
   assert.equal(assistantMode('phone-landscape'), 'fab');
 });
+
+test('stableLayout: an on-screen keyboard (height shrinks while typing) does not switch layouts', async () => {
+  const { stableLayout } = await import('../js/mobile/layout.js');
+  const prev = { layout: 'phone-portrait', width: 360, height: 640 };
+  assert.equal(stableLayout(prev, { width: 360, height: 340 }, { editing: true }), 'phone-portrait');
+  assert.equal(stableLayout(prev, { width: 360, height: 340 }, { editing: false }), 'phone-landscape');
+  assert.equal(stableLayout(prev, { width: 640, height: 360 }, { editing: true }), 'phone-landscape');
+  assert.equal(stableLayout(null, { width: 360, height: 340 }, { editing: true }), 'phone-landscape');
+});
