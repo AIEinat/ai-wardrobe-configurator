@@ -1,0 +1,42 @@
+/* Phone layouts for the customer pages. Desktop (>= 768px wide and >= 500px tall) is untouched:
+   every rule below sits inside one of these media queries, mirroring js/mobile/layout.js.
+     any phone:       (max-width: 767px), (max-height: 499px) and (orientation: landscape)
+     phone-portrait:  (max-width: 767px) and (min-height: 500px), (max-width: 767px) and (orientation: portrait)
+     phone-landscape: (max-height: 499px) and (orientation: landscape)
+   Logical properties only (inset-inline, padding-inline, text-align: start), so the sheet is ready
+   for a right-to-left interface; frontend/tests/mobile-css.test.mjs enforces it. */
+
+:root {
+  --mobile-bottom-offset: 0px;
+  --m-header-h: 3.5rem;
+  --m-topbar-h: 36px;
+  --m-bottom-nav-h: 56px;
+}
+
+/* ---------- every phone ---------- */
+@media (max-width: 767px), (max-height: 499px) and (orientation: landscape) {
+  /* Header: brand plus the page's main action; secondary chips, nav and links hide. */
+  #site-header > div {
+    height: var(--m-header-h);
+    padding-inline: max(1rem, env(safe-area-inset-left)) max(1rem, env(safe-area-inset-right));
+    gap: 0.75rem;
+  }
+  #site-header > div > :not(:first-child):not(:last-child) { display: none; }
+  #site-header > div > :last-child:not(:first-child) > :not(:last-child) { display: none; }
+  #site-header > div > :first-child > :not(:first-child) { display: none; }
+  #site-header a[href="index.html"] span { font-size: 1.05rem; line-height: 1.2; white-space: nowrap; }
+  #site-header a[href="index.html"] span + span { display: none; }
+  #site-header > div > :first-child a[href="index.html"], #site-header > div > a:first-child { min-height: 44px; justify-content: center; }
+  #site-header > div > :last-child:not(:first-child) a,
+  #site-header > div > :last-child:not(:first-child) button {
+    white-space: nowrap;
+    padding-inline: 0.75rem;
+    min-height: 40px;
+  }
+  body > main.pt-20 { padding-block-start: var(--m-header-h); }
+
+  /* Room for the fixed bottom step bar. */
+  body.has-bottom-nav { padding-block-end: calc(var(--m-bottom-nav-h) + env(safe-area-inset-bottom)); }
+
+  footer > div { flex-direction: column; text-align: center; gap: 0.75rem; }
+}
