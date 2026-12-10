@@ -30,4 +30,4 @@ Implement the approved plan `docs/superpowers/plans/2026-12-10-mobile-responsive
 - Real-device check on iPhone Safari and Android Chrome (spec "done" criterion) — not done yet.
 - Deferred minors: assistant focus/dialog semantics, touch-desktop two-finger pan, landscape a11y button overlap,
   tour leaves sheet at full, dvh fallbacks on other pages, README LAN warning, 8px overflow at 160% text in landscape.
-- Push and PR into `dev` awaiting the user's go-ahead.
+- PR #26 into `dev` opened from the fork AIEinat/ai-wardrobe-configurator (the AIEinat account has no push access to the main repo): https://github.com/JonathanZouari/ai-wardrobe-configurator/pull/26. Awaiting review and merge by the repo owner.
