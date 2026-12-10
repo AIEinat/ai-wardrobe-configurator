@@ -1,0 +1,25 @@
+# 2026-12-10 — Admin panel spec from questionnaire answers
+
+## Asked
+The user pasted the questionnaire answers (see `docs/admin-panel/spec.md` §1).
+
+## Done
+- Wrote `docs/admin-panel/spec.md` on branch `feature/admin-panel-spec`, built on what already
+  exists: Supabase email/password staff sign-in, `GET /api/staff/requests`, DB enum
+  `request_status` (4 values), `request_events` (status changes only), `quotations.amount` single
+  field, `delivery_channel` already allows `email`. `frontend/staff/request.html` and
+  `quotation.html` are static mockups not wired to the API.
+
+## Decisions and reasons
+- Spec written in English to match PRD.md; questionnaire stays Hebrew.
+- Flagged three conflicts with the PRD: C1 roles by area (PRD §2 says one role), C2 view and notes
+  only (PRD FR-08 / AC-09 say staff edit and version), C3 open/closed statuses (replaces a proposal
+  only).
+- Proposed a permission matrix (sales / design / production) and that alerts carry only a
+  reference and link, so no customer data passes through the WhatsApp/SMS provider.
+
+## Open
+- The user must confirm C1, C2, the permission matrix, on-duty selection, the messaging and email
+  providers, and the close outcome (spec §9). Then update PRD.md and start implementation in the
+  order in spec §10.
+- Branch not pushed; no PR yet.
