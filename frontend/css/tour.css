@@ -1,0 +1,138 @@
+/* Editor tour (js/tour.js). Sits under the accessibility menu (z-index 9999) so that menu stays usable. */
+.tour-root {
+  position: fixed;
+  inset: 0;
+  z-index: 9990;
+}
+.tour-shade {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.tour-shade path {
+  fill: rgba(31, 26, 23, 0.62);
+}
+.tour-bubble {
+  position: fixed;
+  width: min(340px, calc(100vw - 16px));
+  padding: 16px 18px 14px;
+  background: #fff;
+  color: #3a302a;
+  border-radius: 12px;
+  box-shadow: 0 8px 28px rgba(31, 26, 23, 0.28);
+  font-family: Manrope, system-ui, sans-serif;
+  transition: top 0.2s ease, left 0.2s ease;
+}
+.tour-bubble.tour-sheet {
+  top: auto;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: auto;
+  border-radius: 16px 16px 0 0;
+  padding-bottom: max(14px, env(safe-area-inset-bottom));
+}
+.tour-count {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #605850;
+}
+.tour-title {
+  margin: 2px 0 4px;
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+.tour-text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.tour-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 14px;
+}
+.tour-btn {
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid #d8ccbf;
+  border-radius: 8px;
+  background: #fff;
+  color: #3a302a;
+  font: 600 13px Manrope, system-ui, sans-serif;
+  cursor: pointer;
+}
+.tour-btn:hover {
+  background: #f2ece4;
+}
+.tour-primary {
+  border-color: #9b4c1c;
+  background: #9b4c1c;
+  color: #fff;
+}
+.tour-primary:hover {
+  background: #833f16;
+}
+.tour-link {
+  border-color: transparent;
+  padding-inline: 6px;
+  color: #605850;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.tour-btn[hidden] {
+  display: none;
+}
+.tour-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+#tour-help {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border: 1px solid #d8ccbf;
+  border-radius: 50%;
+  background: transparent;
+  color: #3a302a;
+  font: 700 15px Manrope, system-ui, sans-serif;
+  cursor: pointer;
+}
+#tour-help:hover {
+  background: #f2ece4;
+}
+/* Clear of the fixed 80px header when a step scrolls its target into view. */
+[data-tour] {
+  scroll-margin-top: 96px;
+}
+html.tour-sheet-open body {
+  padding-bottom: 60vh;
+}
+/* Keeps the buttons clear of the accessibility button in the bottom corner. */
+.tour-sheet .tour-actions {
+  padding-inline-end: 64px;
+}
+/* The header has no room for it on narrow phones. */
+@media (max-width: 479px) {
+  #tour-help {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour-bubble {
+    transition: none;
+  }
+}
+html.a11y-motion .tour-bubble {
+  transition: none;
+}
