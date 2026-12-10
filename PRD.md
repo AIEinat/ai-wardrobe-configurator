@@ -10,7 +10,7 @@
 
 ## 1. Product overview
 
-Build a web application that enables customers to independently design a custom wardrobe, visualize it in interactive 3D, receive assistance from an AI design agent, and submit a detailed technical design package to a carpentry business for a quotation. The carpentry staff can review and modify submitted designs, manage revisions, and manually prepare and send quotations.
+Build a web application that enables customers to independently design a custom wardrobe, visualize it in interactive 3D, receive assistance from an AI design agent, and submit a detailed technical design package to a carpentry business for a quotation. The carpentry staff can review submitted designs, keep internal notes, and manually prepare and send quotations.
 
 The product is a design-to-quotation platform, not an automated manufacturing or e-commerce system. The customer-facing experience requires no account. The application must distinguish between a design that passes configured software rules and a design that has been professionally approved for manufacturing.
 
@@ -38,7 +38,7 @@ The product is a design-to-quotation platform, not an automated manufacturing or
 | 09 | A | Fixed, code-defined catalog; no catalog administration interface. |
 | 10 | A | No customer registration; contact details collected upon submission. |
 | 11 | C | Technical design package, editable model, images, BOM, component dimensions, validation results and PDF. |
-| 12 | C | Authenticated staff dashboard, request management, editing, versioning, AI, notes and manual quotations. |
+| 12 | C (revised 2026-12-10) | Authenticated staff dashboard with area roles (sales, design, production), request management, read-only design review, notes, activity timeline and manual line-item quotations sent by email. Staff design editing, staff versioning and staff AI are out of the MVP. See [docs/admin-panel/spec.md](docs/admin-panel/spec.md). |
 | 13 | A | Python, FastAPI, HTML, CSS, JavaScript, Three.js, Supabase and Railway. |
 | 14 | C | Separate frontend/backend; Git dev/main; Railway development/production; separate data and secrets. |
 | 15 | C | Full MVP delivered in ordered implementation phases. |
@@ -52,9 +52,20 @@ The following are not part of the approved MVP: customer accounts or customer po
 | Actor | Permitted actions |
 |---|---|
 | Anonymous customer | Start a design, customize it, use AI, approve or reject proposed changes, undo changes, preview 3D, submit contact details and a quotation request. |
-| Authenticated carpentry staff | Access requests and contact details; inspect and edit designs; manage versions, internal notes and request status; use AI; download technical documents; manually create and send quotations. |
+| Authenticated carpentry staff | View requests and submitted designs (read-only), add internal notes and download technical documents. Further rights depend on the staff role below. |
 
-A separate administrative role hierarchy is not approved. Staff authorization must be enforced server-side. Anonymous customers must not be able to enumerate or retrieve other customers' submitted requests. Persistent cross-device customer drafts are not required; temporary draft/session handling is a recommended implementation detail.
+Each staff member has exactly one area role (approved 2026-12-10):
+
+| Action | Sales | Design | Production |
+|---|---|---|---|
+| See requests, designs, 3D, technical PDF and BOM; add notes | ✓ | ✓ | ✓ |
+| See customer phone and email | ✓ | name only | name only |
+| Open / close requests | ✓ | | |
+| See prices; create, edit and send quotations | ✓ | | |
+| See statistics | ✓ | | |
+| Receive new-request alerts | on-duty only | | |
+
+There is no administrative role and no user management in the panel; staff accounts and roles are set up by the developer. Staff authorization, including role checks, must be enforced server-side. Anonymous customers must not be able to enumerate or retrieve other customers' submitted requests. Persistent cross-device customer drafts are not required; temporary draft/session handling is a recommended implementation detail.
 
 ## 3. Core user journeys
 
@@ -81,11 +92,10 @@ A separate administrative role hierarchy is not approved. Staff authorization mu
 ### 3.3 Staff journey
 
 1. Authenticate and open the requests dashboard.
-2. Select a request and inspect contact information, original customer design, 3D model, technical package and validation results.
-3. Review feasibility and make necessary edits manually or with AI assistance.
-4. Save a new version without overwriting the original submitted design.
-5. Add internal notes, update the request status, and manually prepare a quotation linked to the relevant design version.
-6. Send the quotation through the selected delivery mechanism and record its outcome. The delivery channel remains an open decision.
+2. Select a request and inspect contact information (per role), the submitted design, 3D model, technical package, validation results and the request's activity timeline.
+3. Review feasibility. Staff do not edit the customer's design; findings and changes needed are written as internal notes.
+4. Sales staff manually prepare a line-item quotation priced on the submitted design version.
+5. Send the quotation by email with a PDF attached and record the outcome; open or close the request.
 
 ## 4. Functional requirements
 
@@ -133,7 +143,7 @@ All requirements in this section implement the approved scope unless explicitly 
 
 - Validate overall dimensions, component bounds, collisions, spacing, door compatibility and hardware constraints.
 - Evaluate configured material thickness, allowed panel spans, load limits, drawer and opening mechanisms, and other professional constraints provided by the business.
-- Run validation for manual changes, AI proposals, staff edits and final submission.
+- Run validation for manual changes, AI proposals and final submission.
 - Return machine-readable rule identifiers, affected components and human-readable explanations.
 - Block changes violating hard constraints; distinguish warnings from blocking errors where the business defines such a distinction.
 - Revalidate on the backend before committing or submitting a design; frontend checks alone are insufficient.
@@ -149,7 +159,7 @@ All requirements in this section implement the approved scope unless explicitly 
 - Identify potential design issues based on deterministic validation and recommend corrections.
 - Present proposed changes before application and require explicit user approval for each committed AI change or batch.
 - Support rejection and undo; an AI proposal must not silently mutate the design.
-- Operate in both the customer editor and staff editor, subject to authorization.
+- Operate in the customer editor. The staff panel has no AI agent in the MVP.
 - Restrict tool calls to supported catalog items and validated design operations.
 - Provider failures must leave the manual editor functional and preserve existing design state.
 
@@ -166,14 +176,15 @@ All requirements in this section implement the approved scope unless explicitly 
 
 ### FR-08 — Staff dashboard
 
-- Require authenticated staff access.
-- List quotation requests and their current statuses.
-- Show request contact details, original design, 3D preview, technical documents and validation output.
-- Allow staff to modify designs, invoke the AI agent, save revisions and inspect version history.
+- Require authenticated staff access and enforce the role matrix in §2 on the server.
+- List quotation requests in a searchable table with filter by status (open/closed) and sort by date, plus an in-panel counter of new requests.
+- Show request contact details (per role), the submitted design read-only, 3D preview, technical documents, validation output and an activity timeline.
+- Staff do not modify designs or use the AI agent; they add internal notes.
 - Preserve original customer submissions and previously issued quotation references.
-- Allow internal professional notes and status updates.
-- Allow manual quotation entry and delivery to customers.
+- Allow sales staff to open/close requests and to enter line-item quotations with a server-computed total, sent by email with a PDF.
+- Alert the on-duty sales employee of new requests by WhatsApp or SMS without customer personal data in the message.
 - Provide download access to associated PDF and technical artifacts.
+- Details: [docs/admin-panel/spec.md](docs/admin-panel/spec.md).
 
 ## 5. Parametric design engine
 
@@ -239,7 +250,7 @@ The approved interaction model is a hybrid editor with manual controls, interact
 - Configurator: component/template catalog, central 3D viewport, selected component properties and AI conversation panel.
 - Proposal review: show the scope of proposed changes, affected components, validation status and explicit accept/reject controls.
 - Submission screen: design summary, contact form and quotation request action.
-- Staff sign-in, request list, request detail/editor, version history and manual quotation screen.
+- Staff sign-in, request table, request detail with timeline, manual quotation screen and statistics.
 
 Use clear labels, immediate validation feedback, meaningful loading/error states and accessible non-drag controls for core editing actions. Responsive behavior and mobile interaction design should be tested; no specific device matrix or visual brand has been approved. Interface language and RTL requirements are pending product confirmation.
 
@@ -332,7 +343,7 @@ The following is a recommended logical schema to implement the approved workflow
 
 Relationships: one design has many versions; each request references the immutable submitted version; validation records and artifacts refer to exact versions; a request may have multiple notes and quotations. Keep the catalog in code, not in an editable database catalog. Use database constraints and transactions to maintain consistency. A quotation must reference the version on which its price is based.
 
-Recommended statuses for discussion: `new`, `under_review`, `quoted`, `closed`; exact workflow and transitions are not yet approved.
+Request statuses (approved 2026-12-10): `open` and `closed`. Whether a quotation was sent, accepted or declined is read from the quotation record, not from the request status.
 
 ## 9. Proposed REST API
 
@@ -354,7 +365,6 @@ All paths are illustrative implementation recommendations. Use typed request/res
 | GET | `/api/staff/requests/{id}` | Retrieve full request detail. |
 | PATCH | `/api/staff/requests/{id}` | Update approved request fields/status. |
 | POST | `/api/staff/requests/{id}/notes` | Add staff note. |
-| GET | `/api/staff/designs/{id}/versions` | Inspect version history. |
 | GET | `/api/staff/artifacts/{id}` | Access authorized technical artifact. |
 | POST | `/api/staff/requests/{id}/quotations` | Create manual quotation. |
 | POST | `/api/staff/quotations/{id}/send` | Send quotation through configured delivery mechanism. |
@@ -417,7 +427,7 @@ Implement changes on development branches or `dev`, test in Railway Development,
 | 4. Validation | Versioned deterministic rules, validation feedback, collision/compatibility checks | Approved rule fixtures pass; invalid edits cannot be committed. |
 | 5. AI agent | State-aware tools, alternatives, approval/rejection, undo | Agent changes are validated and cannot mutate without approval. |
 | 6. Requests and documentation | Contact form, immutable submissions, images, BOM and PDF | A submitted request can be reconstructed and its documents match the exact version. |
-| 7. Staff dashboard | Authentication, request detail, editing, versions, notes, manual quotations | Staff complete a design-to-quotation workflow with authorized access. |
+| 7. Staff dashboard | Authentication, roles, request table, request detail and timeline, notes, line-item quotations, email delivery, alerts, statistics | Staff complete a design-to-quotation workflow with authorized access. |
 | 8. Quality and production | End-to-end testing, security checks, operational readiness and release | Acceptance criteria met; outstanding manufacturing/delivery decisions resolved. |
 
 The full scope is required for the approved MVP release. Phases are implementation milestones, not permission to omit later requirements. AI integration must follow establishment of the canonical model and validation engine.
@@ -434,7 +444,7 @@ The full scope is required for the approved MVP release. Phases are implementati
 | AC-06 | AI can generate alternatives and explain invalid configurations. Rejection changes nothing; approval applies only the reviewed valid proposal. |
 | AC-07 | Stale or invalid AI proposal fails safely; undo restores the previous valid configuration. |
 | AC-08 | A valid design submission creates a request, immutable version, images, BOM, validation summary and PDF linked to the correct revision. |
-| AC-09 | Staff can inspect, edit and save a new version while retaining the original submission. |
+| AC-09 | Staff can inspect a submitted design read-only and add notes; each role can reach only what §2 allows, checked on the server. |
 | AC-10 | Staff can add notes, update status and create/send a manually priced quotation linked to the correct design revision. |
 | AC-11 | Anonymous users cannot access another user's design, staff endpoints or private artifacts. |
 | AC-12 | AI/provider or artifact-generation failure does not corrupt the design or falsely report successful submission/delivery. |

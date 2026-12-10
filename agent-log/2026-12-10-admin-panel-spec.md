@@ -23,3 +23,12 @@ The user pasted the questionnaire answers (see `docs/admin-panel/spec.md` §1).
   providers, and the close outcome (spec §9). Then update PRD.md and start implementation in the
   order in spec §10.
 - Branch not pushed; no PR yet.
+
+## Update: approvals (same day)
+- The user approved C2 ("2 מאשרת"), the permission matrix, and then C1 ("1+1", read as
+  "item 1 too").
+- PRD.md updated: overview, decision 12, §2 (role matrix), §3.3, FR-05 (no staff edits), FR-06,
+  FR-08, §6, §8 statuses (`open`/`closed`), API table (staff versions endpoint removed), AC-09,
+  phase 7. Spec marked approved; §9 now holds only the open provider and close-outcome decisions.
+- Next: implementation step 1 (roles, RLS, status migration) on a new branch from `dev`, after this
+  spec branch is merged by PR.

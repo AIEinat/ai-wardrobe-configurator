@@ -1,7 +1,7 @@
 # Admin panel (staff dashboard): feature spec
 
-**Status:** draft from the 10-question questionnaire (answers given 2026-12-10). Items marked
-**Decision needed** change approved PRD scope and must be confirmed before implementation.
+**Status:** approved 2026-12-10 (C1, C2 and the permission matrix confirmed; PRD.md updated).
+Items still marked **Decision needed** are listed in §9 and do not block steps 1–4 of §10.
 **Source:** [questionnaire](questionnaire.html), [PRD.md](../../PRD.md) §2, §3.3, FR-08, §8, §16.
 
 ## 1. Summary of the answers
@@ -27,8 +27,8 @@
 | C2 | View and notes only (Q6) | FR-08, §3.3 steps 3–4, AC-09: staff edit designs, use AI and save versions. FR-06: the agent works in the staff editor. | Removes staff editing, staff AI and staff versions from the MVP. A quotation always prices the submitted version. Update FR-08, FR-06, §3.3, AC-09, decision 12. |
 | C3 | Open / closed only (Q4) | §8 proposed `new, under_review, quoted, closed` (not approved); the DB enum already has these four. | Needs a migration (§7). "Quoted" is no longer a status; it is read from the quotation record. |
 
-**Decision needed:** confirm C1 and C2 as PRD changes. C3 only replaces a proposal, so it needs no PRD
-decision.
+**Approved 2026-12-10:** C1 and C2, and PRD.md was updated to match (decision 12, §2, §3.3, FR-06,
+FR-08, §6, §8, AC-09, phase 7). C3 replaces a proposal only.
 
 ## 3. Screens
 
@@ -72,7 +72,7 @@ closed, median time from submission to first quotation sent, and from submission
 figure is computed from `quotation_requests`, `quotations` and the timeline events. No manual
 numbers.
 
-## 4. Roles and permissions (proposed, **Decision needed**)
+## 4. Roles and permissions (approved 2026-12-10)
 
 | Action | Sales | Design | Production |
 |---|---|---|---|
@@ -132,12 +132,13 @@ decision 09), WhatsApp or SMS delivery of quotations to customers, a customer-fa
 customer list / CRM, audit log beyond the request timeline.
 
 ## 9. Open decisions
-1. Confirm C1 (roles) and C2 (no staff editing) as PRD changes.
-2. Confirm the permission matrix in §4, especially whether design and production see phone numbers.
-3. How the on-duty employee is chosen; messaging provider and number.
-4. Email provider, sender domain, quotation PDF branding.
-5. When closing a request, should staff pick an outcome (won / lost / no answer)? Statistics can
+1. How the on-duty employee is chosen; messaging provider and number (blocks step 6).
+2. Email provider, sender domain, quotation PDF branding (blocks step 5).
+3. When closing a request, should staff pick an outcome (won / lost / no answer)? Statistics can
    already use quotation accepted / declined, so this is optional.
+
+Resolved 2026-12-10: roles (C1), view and notes only (C2), the permission matrix in §4 (design and
+production see the customer's name only).
 
 ## 10. Suggested order of work
 1. Roles + RLS + status migration (C1, C3), with tests for each role's access.
