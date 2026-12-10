@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>אפיון פאנל ניהול</title>
+<meta name="claude:search" content="שאלון אפיון בעשר שאלות לפאנל הניהול של מערכת לעיצוב ארונות בהתאמה אישית. לכל שאלה יש אפשרויות עם איור קטן של המסך או הרעיון, שדה הערה, ובסוף סיכום תשובות להעתקה. נראה כמו טופס הזמנה של נגרייה בגווני אלון ואגוז, עם ארון מגירות שמתמלא ככל שעונים. Admin panel requirements questionnaire.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a spec questionnaire for the carpentry business, calm and exact
+   IDEA a carpentry workshop order sheet; progress is a chest of ten drawers filling with oak
+   PICTURE a drawn mini-screen for every answer, plus the drawer chest in the header
+   COLOUR white ground, oak #c98a4b fields, walnut #5a3a24 ink accents, cobalt for the chosen answer
+   TYPE Rubik for titles, Assistant for text (both Hebrew)
+   LAYOUT oak header with title left of the chest; one column of question cards, answer tiles in a grid; stacks on phones */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16120e);--ink:light-dark(#1f1a15,#f3ece4);--mute:light-dark(#6b6157,#b3a79a);--card:light-dark(#ffffff,#211b16);--soft:light-dark(#f2ece4,#2d251e);--line:light-dark(#ddd2c5,#433729);--oak:light-dark(#c98a4b,#d69a5c);--wal:light-dark(#5a3a24,#9a6a45);--acc:light-dark(#1f5fd1,#86adff);--band:light-dark(#c98a4b,#2a1d13);--bink:light-dark(#21160d,#f3e3d0);--note:light-dark(#f1cf68,#b8962e)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.55 Assistant,Arial,sans-serif;overflow-x:clip}
+h1,h2{font-family:Rubik,Assistant,Arial,sans-serif;letter-spacing:-.01em;line-height:1.1;text-wrap:balance;margin:0}
+.band{padding-block:clamp(24px,4vw,52px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1040px;margin-inline:auto}
+header{background:var(--band);color:var(--bink)}
+.hd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(20px,4vw,48px);align-items:center}
+h1{font-size:clamp(34px,5vw,50px)}
+.lead{font-size:18px;max-width:58ch;margin:14px 0 0}
+.chest{width:170px;height:auto;display:block}
+.chest .dr{fill:color-mix(in srgb,var(--bink) 10%,transparent);stroke:var(--bink);stroke-opacity:.45;stroke-width:1.5;transition:fill .35s}
+.chest .dr.on{fill:var(--bink)}
+.chest .kn{fill:var(--band)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:10px max(5vw,16px)}
+.meter{flex:1 1 160px;height:8px;border-radius:4px;background:var(--soft);overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--oak);transition:width .3s}
+.cnt{font-weight:700;white-space:nowrap}
+button{font:600 16px/1 Assistant,Arial,sans-serif;min-height:44px;padding:0 18px;border-radius:8px;border:1.5px solid var(--wal);background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:var(--wal);color:#fff;border-color:var(--wal)}
+button:hover{filter:brightness(1.08)}
+button:focus-visible,.opt:focus-within,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+main .wrap{display:grid;gap:22px}
+.q{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:clamp(18px,3vw,28px)}
+.q h2{font-size:clamp(22px,2.6vw,27px);display:flex;gap:12px;align-items:baseline}
+.q h2 b{flex:none;display:inline-grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--oak);color:#21160d;font-size:19px}
+.q.done h2 b{background:var(--wal);color:#fff}
+.prd{color:var(--mute);margin:8px 0 0;font-size:15px}
+.tag{font-size:14px;color:var(--wal);font-weight:700}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;margin-top:18px}
+.opt{position:relative;display:grid;grid-template-rows:auto 1fr;border:1.5px solid var(--line);border-radius:12px;overflow:hidden;cursor:pointer;background:var(--card);transition:border-color .15s,box-shadow .15s}
+.opt:hover{border-color:var(--oak)}
+.opt input{position:absolute;opacity:0;width:1px;height:1px}
+.opt svg{display:block;width:100%;height:auto;background:var(--soft)}
+.opt .tx{padding:10px 12px 12px}
+.opt .tx strong{display:block;font-size:17px}
+.opt .tx span{display:block;font-size:15px;color:var(--mute);line-height:1.4;margin-top:2px}
+.opt.sel{border-color:var(--acc);box-shadow:0 0 0 1.5px var(--acc)}
+.opt.sel::after{content:"✓";position:absolute;top:8px;left:8px;width:28px;height:28px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:700}
+label.nl{display:block;margin-top:14px;font-size:15px;color:var(--mute)}
+textarea{display:block;width:100%;margin-top:6px;min-height:64px;font:16px/1.5 Assistant,Arial,sans-serif;padding:10px 12px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
+.sum{background:var(--soft)}
+.sum h2{font-size:clamp(26px,3vw,34px)}
+.sum p{max-width:62ch}
+.sum textarea{min-height:260px;font-size:15px;background:var(--card);direction:rtl}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;align-items:center}
+.msg{color:var(--wal);font-weight:700}
+.fr{fill:var(--card);stroke:var(--line);stroke-width:1.5}
+.tb,.s{fill:var(--line);opacity:.55}
+.l{fill:var(--line)}
+.o{fill:var(--oak)}
+.w{fill:var(--wal)}
+.a{fill:var(--acc)}
+.nt{fill:var(--note)}
+.wl{fill:var(--card)}
+.st{stroke:var(--ink);stroke-opacity:.38;stroke-width:1.5;fill:none}
+.ast{stroke:var(--acc);stroke-width:2.2;fill:none}
+.dash{fill:none;stroke:var(--wal);stroke-width:1.5;stroke-dasharray:3 3}
+.gear{fill:none;stroke:var(--wal);stroke-width:6;stroke-dasharray:4 3.3}
+.wst{stroke:var(--card);stroke-width:2.5;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.mk{fill:var(--ink);fill-opacity:.5}
+@media(max-width:600px){.hd{grid-template-columns:minmax(0,1fr)}.chest{width:120px;order:-1}.lead{font-size:17px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="m" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mk"/></marker></defs></svg>
+<header class="band">
+  <div class="wrap hd">
+    <div>
+      <h1>אפיון פאנל הניהול</h1>
+      <p class="lead">עשר שאלות על הצד של הנגרייה: מי נכנס, מה רואים, איך מטפלים בפנייה ואיך ההצעה יוצאת ללקוח. בוחרים תשובה בכל שאלה, מוסיפים הערה אם צריך, ובסוף מעתיקים את הסיכום ושולחים אותו בצ'אט.</p>
+    </div>
+    <svg class="chest" id="chest" viewBox="0 0 170 200" role="img" aria-label="ארון מגירות שמתמלא לפי מספר התשובות"></svg>
+  </div>
+</header>
+<div class="bar">
+  <div class="wrap">
+    <span class="cnt" id="cnt">0 מתוך 10 נענו</span>
+    <div class="meter" aria-hidden="true"><i id="mt"></i></div>
+    <button class="pri" id="copyTop" type="button">העתקת התשובות</button>
+  </div>
+</div>
+<main class="band">
+  <div class="wrap" id="qs"></div>
+</main>
+<section class="band sum" aria-labelledby="sumh">
+  <div class="wrap">
+    <h2 id="sumh">סיכום התשובות</h2>
+    <p>הטקסט מתעדכן תוך כדי מענה. העתיקו אותו ושלחו בצ'אט, ונכתוב ממנו את מסמך האפיון. התשובות נשמרות בדפדפן הזה בלבד.</p>
+    <textarea id="out" readonly aria-label="סיכום התשובות"></textarea>
+    <div class="acts">
+      <button class="pri" id="copy" type="button">העתקת התשובות</button>
+      <button id="reset" type="button">ניקוי כל התשובות</button>
+      <span class="msg" id="msg" role="status"></span>
+    </div>
+  </div>
+</section>
+<script>
+{
+const R=(x,y,w,h,c='l',r=3)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" class="${c}"/>`;
+const C=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" class="${c}"/>`;
+const P=(x,y,s,c)=>C(x,y,7*s,c)+`<path d="M${x-12*s} ${y+26*s}A${12*s} ${12*s} 0 0 1 ${x+12*s} ${y+26*s}Z" class="${c}"/>`;
+const ln=(x,y,w,n,g=8,c='l')=>Array.from({length:n},(_,i)=>R(x+(i%2?w*.3:0),y+i*g,w*(i%2?.7:1),4,c,2)).join('');
+const ar=(x1,y1,x2,y2)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="st" marker-end="url(#m)"/>`;
+const wd=(x,y,w,h)=>R(x,y,w,h,'o',2)+[1,2].map(i=>`<line x1="${x+w*i/3}" y1="${y+3}" x2="${x+w*i/3}" y2="${y+h-3}" class="st"/>`).join('')+[1,2].map(i=>R(x+w*i/3-4,y+h*.42,2.5,h*.14,'w',1)).join('');
+const fr=R(6,6,148,88,'fr',8)+'<path d="M7 15a8 8 0 0 1 8-8h130a8 8 0 0 1 8 8v3H7z" class="tb"/>'+[146,140,134].map(x=>C(x,12,2,'l')).join('');
+const env=R(30,22,100,58,'fr',5)+'<path d="M31 24L80 58L129 24" class="st"/>';
+const doc=(x,y,w,h)=>R(x,y,w,h,'fr',4);
+const bell='<path d="M64 72Q69 64 69 50a11 11 0 0 1 22 0Q91 64 96 72Z" class="w"/>'+C(80,77,4,'w')+C(96,40,8,'a');
+const phone=R(58,8,44,84,'w',8)+R(62,16,36,66,'fr',3);
+const pills=(xs,y,cs)=>xs.map((x,i)=>R(x,y,24,12,cs[i],6)).join('')+xs.slice(1).map((x,i)=>ar(xs[i]-2,y+6,x+26,y+6)).join('');
+
+const Q=[
+{id:'roles',t:'מי משתמש בפאנל ואיזו הרשאה יש לכל אחד?',prd:'ב-PRD אושר תפקיד צוות יחיד, בלי היררכיית מנהלים (סעיף 2).',o:[
+ ['all','תפקיד אחד לכל הצוות','כולם רואים הכול ועושים הכול, כמו שאושר ב-PRD.',P(45,26,1,'w')+P(80,26,1,'w')+P(115,26,1,'w')+R(28,68,104,9,'o',4)],
+ ['owner','בעלים ועובדים','הבעלים מנהלים משתמשים ומחירים, העובדים מטפלים בפניות.',P(110,20,1.4,'a')+P(56,32,.9,'w')+P(30,32,.9,'w')+R(84,68,52,9,'a',4)+R(18,68,52,9,'l',4)],
+ ['domain','תפקידים לפי תחום','מכירות, עיצוב וייצור, וכל אחד רואה את מה שרלוונטי לו.',P(120,24,1,'a')+P(80,24,1,'o')+P(40,24,1,'w')+R(106,66,28,8,'a',4)+R(66,66,28,8,'o',4)+R(26,66,28,8,'w',4)],
+ ['assign','תפקיד אחד ושיוך פניות','אותן הרשאות לכולם, אבל לכל פנייה יש עובד אחראי.',P(122,26,1,'w')+ar(104,48,74,48)+R(28,24,44,46,'fr',5)+R(22,18,44,46,'fr',5)+ln(30,28,28,4)+R(22,18,44,46,'ast',5)]]},
+{id:'login',t:'איך עובדי הנגרייה נכנסים לפאנל?',prd:'ההמלצה ב-PRD היא Supabase Auth לצוות, והוא תומך בכל האפשרויות כאן.',o:[
+ ['password','אימייל וסיסמה','הכי פשוט. איפוס סיסמה דרך המייל.',R(34,14,92,72,'fr',6)+R(46,26,68,11,'s',3)+R(46,44,68,11,'s',3)+[0,1,2,3,4].map(i=>C(104-i*7,49.5,2,'w')).join('')+R(78,64,36,12,'a',4)],
+ ['magic','קישור כניסה במייל','בלי סיסמה: בכל כניסה מקבלים קישור חד־פעמי.',env+C(124,26,10,'a')+'<path d="M119 26h10m-4-4l4 4-4 4" class="wst"/>'],
+ ['google','חשבון Google של העסק','כניסה בלחיצה אחת עם החשבון הקיים.',R(26,38,108,26,'fr',13)+C(118,51,8,'a')+R(40,48,62,6,'l',3)],
+ ['twofa','סיסמה וקוד אימות','שכבת אבטחה נוספת: קוד מאפליקציה או ב-SMS.',R(62,16,82,68,'fr',6)+R(72,28,62,10,'s',3)+R(72,44,62,10,'s',3)+R(98,62,36,11,'a',4)+R(18,22,36,60,'w',6)+[0,1,2,3].map(i=>R(22.5+i*7.5,46,5.5,9,'a',1.5)).join('')]]},
+{id:'home',t:'מה העובד רואה ראשון כשהוא נכנס?',prd:'FR-08: רשימת פניות עם הסטטוס הנוכחי של כל אחת.',o:[
+ ['table','טבלת פניות','חיפוש, סינון לפי סטטוס ומיון לפי תאריך.',fr+R(16,24,128,9,'w',2)+[0,1,2,3,4].map(i=>R(16,38+i*11,128,7,'s',2)+C(137,41.5+i*11,2.6,i==1?'a':'o')).join('')],
+ ['kanban','לוח לפי שלבים','עמודה לכל שלב, וגוררים פנייה מעמודה לעמודה.',fr+[0,1,2,3].map(i=>{const x=118-i*34;return R(x,24,30,6,['a','o','w','l'][i],3)+Array.from({length:[3,2,2,1][i]},(_,j)=>R(x,34+j*16,30,12,'s',3)).join('')}).join('')],
+ ['kpi','מסך סיכום','מספרים מרכזיים וגרף פניות, והרשימה מתחת.',fr+[0,1,2].map(i=>R(104-i*45,24,40,22,'s',4)+R(120-i*45,30,18,5,['a','o','w'][i],2)).join('')+[14,22,12,26,18,30,24,32].map((h,i)=>R(18+i*16,86-h,10,h,i==7?'a':'o',2)).join('')],
+ ['calendar','יומן','פניות, ביקורי מדידה ותוקף הצעות לפי תאריך.',fr+Array.from({length:28},(_,k)=>R(17+(k%7)*18.5,26+Math.floor(k/7)*16,16,13,[3,9,10,18,24].includes(k)?'a':'s',2)).join('')]]},
+{id:'status',t:'אילו שלבים עוברת פנייה?',prd:'ב-PRD (סעיף 8) הוצעו new, under_review, quoted, closed. המעברים עוד לא אושרו.',o:[
+ ['four','ארבעה שלבים','חדשה, בבדיקה, נשלחה הצעה, סגורה. ההצעה מה-PRD.',pills([126,92,58,24],44,['l','o','a','w'])],
+ ['extended','שלבים מורחבים','גם ביקור מדידה וממתין ללקוח, ובסוף נסגרה בהצלחה או לא.',pills([126,92,58],28,['l','o','o'])+pills([126,92,58,24],60,['o','a','w','l'])],
+ ['simple','פתוחה או סגורה','שני מצבים בלבד, וכל השאר נכתב בהערות.',R(92,42,44,16,'a',8)+ar(88,50,70,50)+R(24,42,44,16,'w',8)],
+ ['custom','רשימה שהצוות מגדיר','הצוות מוסיף, משנה שמות ומסדר שלבים בעצמו.',pills([126,92,58],24,['l','o','a'])+R(24,24,24,12,'dash',6)+`<circle cx="80" cy="68" r="11" class="gear"/>`+C(80,68,4,'w')]]},
+{id:'detail',t:'איך נראה מסך של פנייה אחת?',prd:'FR-08: פרטי קשר, העיצוב המקורי, תלת־ממד, מסמכים טכניים ותוצאות הבדיקה.',o:[
+ ['main3d','תלת־ממד גדול ופאנל צד','המודל במרכז, ופרטי הלקוח, הערות והצעה בצד.',fr+ln(104,28,40,7,8)+wd(18,26,74,60)],
+ ['tabs','לשוניות','לקוח, עיצוב, מסמכים, הערות, הצעת מחיר.',fr+[0,1,2,3].map(i=>R(114-i*32,22,28,10,i?'s':'a',3)).join('')+ln(18,42,124,5,9)],
+ ['split','מקור מול גרסת צוות','העיצוב של הלקוח ליד הגרסה הערוכה.',fr+R(114,22,24,5,'l',2)+R(50,22,24,5,'a',2)+wd(86,32,52,52)+wd(22,32,52,52)+'<line x1="80" y1="26" x2="80" y2="88" class="st" stroke-dasharray="3 3"/>'],
+ ['timeline','ציר פעילות','כל מה שקרה בפנייה, לפי סדר הזמן.',fr+'<line x1="134" y1="24" x2="134" y2="88" class="st"/>'+[30,48,66,84].map((y,i)=>C(134,y,4,i?'o':'a')+R(22,y-6,104,12,'s',3)).join('')]]},
+{id:'edit',t:'איך הצוות עורך עיצוב שלקוח שלח?',prd:'ב-PRD: עריכה ידנית או עם הסוכן, וכל שמירה היא גרסה חדשה שלא דורסת את המקור.',o:[
+ ['versions','עורך מלא וגרסאות','אותו עורך שהלקוח מכיר, וכל שמירה יוצרת גרסה.',[0,1,2].map(i=>{const x=54-i*12,y=10+i*10;return R(x,y,80,60,'fr',5)+wd(x+20,y+10,40,42)+(i==2?R(x,y,80,60,'ast',5):'')}).join('')],
+ ['notes','צפייה והערות בלבד','לא משנים את העיצוב, רק כותבים הערות לנגר.',wd(70,18,70,66)+R(18,30,48,46,'nt',3)+ln(24,40,36,4,8,'w')],
+ ['ai','בעיקר דרך הסוכן','מבקשים שינוי במילים, ומאשרים או דוחים אותו.',wd(80,22,62,62)+R(16,20,56,18,'s',9)+R(16,46,48,18,'a',9)+R(24,53,30,4,'wl',2)],
+ ['both','ידני וסוכן יחד','כמו אצל הלקוח: גרירה, טפסים וצ\'אט באותו מסך.',wd(80,22,62,62)+'<path d="M112 54v20l5-5 4 9 5-2-4-9h7z" class="w"/>'+R(16,28,52,18,'a',9)+R(16,54,40,14,'s',7)]]},
+{id:'quote',t:'ממה מורכבת הצעת מחיר?',prd:'ב-PRD: המחיר מוקלד ידנית, בלי חישוב אוטומטי, וההצעה צמודה לגרסת עיצוב מסוימת.',o:[
+ ['total','סכום אחד','מחיר כולל אחד ומקום להערה חופשית.',doc(40,10,80,80)+ln(52,20,56,3)+R(52,60,56,18,'a',4)],
+ ['lines','שורות פירוט','פריט, כמות ומחיר בכל שורה, וסכום שמחושב.',doc(40,10,80,80)+[0,1,2,3,4].map(i=>R(72,20+i*10,40,4,'l',2)+R(48,20+i*10,16,4,'w',2)).join('')+'<line x1="48" y1="70" x2="112" y2="70" class="st"/>'+R(48,75,24,7,'a',2)],
+ ['bom','מתחילים מרשימת החלקים','השורות נבנות מה-BOM, והמחירים מוקלדים ידנית.',R(100,16,46,68,'s',4)+ln(106,24,34,7,8,'w')+ar(96,50,72,50)+doc(16,16,52,68)+ln(22,26,40,4,9)+R(22,68,40,10,'a',3)],
+ ['template','מסמך מלא בתבנית','לוגו, מע״מ, תוקף ההצעה, תנאי תשלום וחתימה.',doc(36,8,88,84)+'<path d="M37 21V12a3 3 0 0 1 3-3h80a3 3 0 0 1 3 3v9z" class="o"/>'+ln(48,30,66,4,8)+R(84,64,30,5,'l',2)+R(84,74,30,6,'a',2)+'<path d="M46 80q6-12 10 0t9-3 9 3" class="st"/>']]},
+{id:'delivery',multi:1,t:'איך ההצעה מגיעה ללקוח?',prd:'ערוץ המשלוח הוא החלטה פתוחה ב-PRD (סעיף 16). אפשר לבחור יותר מאחד.',o:[
+ ['email','מייל מהמערכת','נשלח ישירות מהפאנל, עם PDF מצורף.',env+doc(96,50,24,30)+R(100,56,16,4,'o',1)],
+ ['whatsapp','WhatsApp','הודעה עם הקובץ או עם קישור.',R(26,18,108,52,'a',14)+'<path d="M112 66l8 18-22-14z" class="a"/>'+ln(40,30,80,3,10,'wl')],
+ ['pdf','הורדת PDF','העובד מוריד את הקובץ ושולח בעצמו.',doc(52,10,60,76)+R(60,20,44,12,'o',2)+ln(60,40,44,3,8)+C(56,74,13,'a')+'<path d="M56 67v13m-5-5 5 5 5-5" class="wst"/>'],
+ ['sms','SMS עם קישור','הודעה קצרה עם קישור לצפייה בהצעה.',phone+R(70,26,26,12,'a',6)+R(66,46,24,10,'s',5)],
+ ['page','דף הצעה פרטי','קישור אישי שבו הלקוח רואה ומאשר. דף אחד, בלי חשבון לקוח.',fr+R(20,24,120,10,'s',5)+R(84,50,26,14,'ast',7)+R(50,50,26,14,'ast',7)+R(66,70,28,10,'a',4)]]},
+{id:'notify',multi:1,t:'איך הצוות יודע שהגיעה פנייה חדשה?',prd:'ה-PRD לא מגדיר התראות לצוות. אפשר לבחור יותר מאחד.',o:[
+ ['email','מייל לצוות','מייל על כל פנייה חדשה, עם קישור ישיר אליה.',env+C(124,26,9,'a')],
+ ['phone','WhatsApp או SMS לעובד','הודעה לטלפון של העובד התורן.',phone+R(66,24,28,12,'a',6)+C(98,14,8,'a')],
+ ['bell','התראה בתוך הפאנל','מונה פניות חדשות ונקודה על הפעמון.',bell],
+ ['digest','סיכום יומי','מייל אחד בבוקר עם כל הפניות מאתמול.',R(44,12,72,76,'fr',6)+'<path d="M45 28V18a5 5 0 0 1 5-5h60a5 5 0 0 1 5 5v10z" class="o"/>'+ln(54,38,52,5,9)]]},
+{id:'extras',multi:1,t:'מה עוד צריך בפאנל מעבר ל-MVP?',prd:'חלק מאלה הוחרגו ב-PRD (סעיף 1.3). סמנו מה שחשוב לכם, ונחליט יחד מה נכנס ומתי.',o:[
+ ['customers','רשימת לקוחות','כל הפניות של אותו לקוח במקום אחד.',[0,1,2].map(i=>C(128,30+i*22,8,'w')+R(30,25+i*22,88,5,'l',2)+R(60,34+i*22,58,4,'s',2)).join('')],
+ ['stats','סטטיסטיקות','כמה פניות, כמה הצעות נסגרו, כמה זמן לוקח טיפול.',fr+'<path d="M18 80L40 66L62 70L84 48L106 52L128 30L142 34" class="ast"/>'+[[84,48],[128,30]].map(([x,y])=>C(x,y,3.5,'a')).join('')],
+ ['audit','יומן פעולות','מי שינה מה ומתי.',C(120,50,24,'fr')+'<path d="M120 36v14l9 7" class="st"/>'+ln(20,26,70,7,8)],
+ ['privacy','ניהול פרטיות','מחיקה וייצוא של נתוני לקוח לפי בקשה.','<path d="M80 12L112 24V50Q112 76 80 88Q48 76 48 50V24Z" class="w"/>'+'<path d="M66 50l10 10 18-20" class="wst"/>'],
+ ['catalog','עריכת קטלוג','חומרים, גוונים ופרזול מהפאנל. כרגע מחוץ לתחום (החלטה 09).',[['o',0,0],['w',1,0],['nt',2,0],['l',0,1],['a',1,1],['s',2,1]].map(([c,i,j])=>R(104-i*36,16+j*36,30,30,c,5)).join('')],
+ ['mobile','עבודה מהטלפון','פאנל נוח גם בנייד, למשל בזמן ביקור מדידה.',phone+ln(68,24,24,5,8)+R(68,66,24,9,'a',3)]]}
+];
+
+const KEY='admin-panel-q-v1';
+let st={a:{},n:{}};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.a)st={a:s.a||{},n:s.n||{}}}catch(e){}
+if(window.claude?.hot?.data?.a)st=window.claude.hot.data;
+window.claude?.hot?.snapshot?.(()=>st);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const qs=document.getElementById('qs');
+qs.innerHTML=Q.map((q,i)=>`<section class="q" id="q-${q.id}" aria-labelledby="h-${q.id}">
+<h2 id="h-${q.id}"><b>${i+1}</b><span>${q.t}</span></h2>
+<p class="prd">${q.multi?'<span class="tag">בחירה מרובה. </span>':''}${q.prd}</p>
+<div class="opts" role="${q.multi?'group':'radiogroup'}" aria-labelledby="h-${q.id}">${q.o.map(([k,t,d,pic])=>`<label class="opt" data-q="${q.id}" data-k="${k}">
+<input type="${q.multi?'checkbox':'radio'}" name="${q.id}" value="${k}" id="o-${q.id}-${k}">
+<svg viewBox="0 0 160 100" aria-hidden="true">${pic}</svg>
+<span class="tx"><strong>${t}</strong><span>${d}</span></span></label>`).join('')}</div>
+<label class="nl" for="n-${q.id}">הערה או תשובה אחרת (לא חובה)</label>
+<textarea id="n-${q.id}" data-n="${q.id}" rows="2"></textarea>
+</section>`).join('');
+
+const chest=document.getElementById('chest');
+chest.innerHTML=R(6,6,158,182,'fr',6).replace('class="fr"','fill="none" stroke="currentColor" stroke-opacity=".6" stroke-width="2"')+Array.from({length:10},(_,i)=>{const x=i%2?16:89,y=16+Math.floor(i/2)*34;return `<rect class="dr" data-i="${i}" x="${x}" y="${y}" width="65" height="28" rx="3"/><rect class="kn" x="${x+24}" y="${y+12}" width="17" height="4" rx="2"/>`}).join('')+`<rect x="18" y="188" width="10" height="8" fill="currentColor" opacity=".6"/><rect x="142" y="188" width="10" height="8" fill="currentColor" opacity=".6"/>`;
+
+const out=document.getElementById('out'),msg=document.getElementById('msg');
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+function render(){
+  let done=0;
+  Q.forEach((q,i)=>{
+    const sel=st.a[q.id]||[];
+    const ok=sel.length>0||(st.n[q.id]||'').trim()!=='';
+    if(ok)done++;
+    document.getElementById('q-'+q.id).classList.toggle('done',ok);
+    q.o.forEach(([k])=>{const el=document.getElementById(`o-${q.id}-${k}`);el.checked=sel.includes(k);el.closest('.opt').classList.toggle('sel',el.checked)});
+    const ta=document.getElementById('n-'+q.id);if(document.activeElement!==ta)ta.value=st.n[q.id]||'';
+  });
+  [...chest.querySelectorAll('.dr')].forEach(d=>d.classList.toggle('on',+d.dataset.i<done));
+  document.getElementById('cnt').textContent=`${done} מתוך 10 נענו`;
+  document.getElementById('mt').style.width=done*10+'%';
+  out.value='# אפיון פאנל הניהול: תשובות\n\n'+Q.map((q,i)=>{
+    const sel=(st.a[q.id]||[]).map(k=>q.o.find(o=>o[0]==k)).filter(Boolean);
+    const note=(st.n[q.id]||'').trim();
+    return `${i+1}. ${q.t}\n`+(sel.length?sel.map(o=>`   - ${o[1]} (${o[2]})`).join('\n'):'   - לא נבחרה תשובה')+(note?`\n   - הערה: ${note.replace(/\n/g,' ')}`:'');
+  }).join('\n\n');
+}
+qs.addEventListener('change',e=>{
+  const t=e.target;if(t.tagName!=='INPUT')return;
+  const id=t.name,q=Q.find(x=>x.id===id);
+  if(q.multi)st.a[id]=[...document.querySelectorAll(`input[name="${id}"]:checked`)].map(x=>x.value);
+  else st.a[id]=[t.value];
+  save();render();
+});
+qs.addEventListener('input',e=>{const id=e.target.dataset.n;if(!id)return;st.n[id]=e.target.value;save();render()});
+async function copy(){
+  try{await navigator.clipboard.writeText(out.value);msg.textContent='הועתק. אפשר להדביק בצ\'אט.'}
+  catch(e){out.focus();out.select();msg.textContent='ההעתקה נחסמה. הטקסט מסומן, העתיקו עם Ctrl+C.'}
+  if(this.id==='copyTop')document.getElementById('sumh').scrollIntoView({behavior:'smooth'});
+}
+document.getElementById('copy').addEventListener('click',copy);
+document.getElementById('copyTop').addEventListener('click',copy);
+const rb=document.getElementById('reset');let arm=false;
+rb.addEventListener('click',()=>{
+  if(!arm){arm=true;rb.textContent='בטוח? לחצו שוב לניקוי';setTimeout(()=>{arm=false;rb.textContent='ניקוי כל התשובות'},4000);return}
+  arm=false;rb.textContent='ניקוי כל התשובות';st={a:{},n:{}};save();render();msg.textContent='כל התשובות נוקו.';
+});
+render();
+}
+</script>
+</body>
+</html>
