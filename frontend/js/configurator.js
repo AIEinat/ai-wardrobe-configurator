@@ -7,7 +7,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mountAssistant } from './ai/assistant.js';
 import { applyDraftOperations, ensureDraft } from './state/draft.js';
 import { buildWardrobe, disposeWardrobe } from './three/wardrobe.js';
-import { currentLayout } from './mobile/layout.js';
+import { currentLayout, isPhone, renderQuality, shouldDowngrade } from './mobile/layout.js';
 import { mountSheet } from './mobile/sheet.js';
 
 // Example limits, mirrored from the backend catalog only to clamp the inputs before a request.
@@ -34,12 +34,22 @@ const container = $('three-canvas-container');
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xf6f0e8);
 
-const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 1000);
+const BASE_FOV = 40;
+const camera = new THREE.PerspectiveCamera(BASE_FOV, 1, 0.1, 1000);
 camera.position.set(2.8, 2.0, 3.8);
 
-const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.shadowMap.enabled = true;
+// Desktop gets today's settings; phones get a capped pixel ratio and, on weak hardware, no shadows.
+const qualityNow = () => renderQuality({
+  layout: currentLayout(),
+  devicePixelRatio: window.devicePixelRatio,
+  cores: navigator.hardwareConcurrency,
+  memoryGb: navigator.deviceMemory,
+});
+let quality = qualityNow();
+let downgraded = false;
+const renderer = new THREE.WebGLRenderer({ antialias: quality.antialias, preserveDrawingBuffer: true });
+renderer.setPixelRatio(quality.pixelRatio);
+renderer.shadowMap.enabled = quality.shadows;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
@@ -52,6 +62,8 @@ controls.maxPolarAngle = Math.PI / 2 + 0.02;
 controls.minDistance = 1.8;
 controls.maxDistance = 7.0;
 controls.target.set(0, 1.2, 0);
+// Touch: one finger orbits, two fingers pinch to zoom (and rotate), never pan the model off-screen.
+controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_ROTATE };
 controls.addEventListener('start', () => { cameraGoal = null; });
 
 scene.add(new THREE.AmbientLight(0xfffaea, 2.2));
@@ -275,11 +287,27 @@ TABS.forEach((tab) => $(`tab-${tab}-btn`).addEventListener('click', () => switch
 // ---------- loop ----------
 function resize() {
   const { width, height } = container.getBoundingClientRect();
+  if (!width || !height) return;
   camera.aspect = width / height;
+  // On a tall, narrow screen keep the horizontal view of a square one, so the wardrobe still fits.
+  camera.fov = camera.aspect < 1
+    ? THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(BASE_FOV) / 2) / camera.aspect))
+    : BASE_FOV;
   camera.updateProjectionMatrix();
+  const next = qualityNow();
+  if (!downgraded && next.pixelRatio !== quality.pixelRatio) renderer.setPixelRatio(next.pixelRatio);
+  quality = next;
   renderer.setSize(width, height);
 }
-window.addEventListener('resize', resize);
+// Layout changes (rotation, sheet, on-screen keyboard) settle after the event: measure on the next frame.
+let resizeFrame = 0;
+const scheduleResize = () => {
+  if (resizeFrame) return;
+  resizeFrame = requestAnimationFrame(() => { resizeFrame = 0; resize(); });
+};
+window.addEventListener('resize', scheduleResize);
+window.addEventListener('orientationchange', scheduleResize);
+window.visualViewport?.addEventListener('resize', scheduleResize);
 
 // ---------- phone layout: the inspector becomes a bottom sheet in portrait ----------
 let sheet = null;
@@ -291,8 +319,26 @@ function syncSheet() {
 window.addEventListener('resize', syncSheet);
 syncSheet();
 
-function frame() {
+// Phones: if the median frame stays above 40 ms over 60 frames, drop quality once.
+const frameTimes = [];
+let lastFrameAt = 0;
+function watchFrameRate(now) {
+  if (downgraded || !isPhone(currentLayout())) return;
+  if (lastFrameAt) frameTimes.push(now - lastFrameAt);
+  lastFrameAt = now;
+  if (frameTimes.length > 60) frameTimes.shift();
+  if (!shouldDowngrade(frameTimes)) return;
+  downgraded = true;
+  renderer.setPixelRatio(1);
+  renderer.shadowMap.enabled = false;
+  scene.traverse((object) => { if (object.material) object.material.needsUpdate = true; });
+  resize();
+  if (new URLSearchParams(location.search).has('debug')) console.info('quality downgraded');
+}
+
+function frame(now = 0) {
   requestAnimationFrame(frame);
+  watchFrameRate(now);
   wardrobe?.movers.forEach((mover) => {
     const state = openness.get(mover.id);
     if (Math.abs(state.target - state.current) < 0.001) return;

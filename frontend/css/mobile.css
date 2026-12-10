@@ -138,3 +138,12 @@
   #cfg-viewport { flex: 1 1 auto; inline-size: auto; }
   #cfg-inspector { inline-size: min(40%, 360px); block-size: 100%; flex: none; padding: 1rem; }
 }
+
+/* ---------- 3D view hints on phones ---------- */
+@media (max-width: 767px), (max-height: 499px) and (orientation: landscape) {
+  .m-touch-hint.hidden { display: flex; }
+  #cfg-viewport > .absolute.bottom-4 { gap: 0.5rem; }
+}
+@media (max-width: 379px) {
+  #cfg-viewport > .absolute.bottom-4 > :first-child .flex-col > span:last-child { display: none; }
+}
