@@ -40,3 +40,32 @@
 
   footer > div { flex-direction: column; text-align: center; gap: 0.75rem; }
 }
+
+/* ---------- step bar (js/mobile/stepnav.js) ---------- */
+@media (max-width: 767px), (max-height: 499px) and (orientation: landscape) {
+  .m-stepnav { position: fixed; inset-inline: 0; z-index: 45; background: rgb(250 245 238 / 0.96); backdrop-filter: blur(12px); }
+  .m-stepnav ol { list-style: none; margin: 0; padding-inline: max(0.5rem, env(safe-area-inset-left)) max(0.5rem, env(safe-area-inset-right)); display: flex; height: 100%; }
+  .m-stepnav li { flex: 1 1 0; min-width: 0; }
+  .m-stepnav a { display: flex; align-items: center; justify-content: center; gap: 0.375rem; height: 100%; min-height: 44px;
+    font-size: 0.75rem; font-weight: 500; color: #605850; text-decoration: none; text-align: center; }
+  .m-stepnav__n { flex: none; display: inline-grid; place-items: center; width: 1.375rem; height: 1.375rem; border-radius: 999px;
+    border: 1.5px solid #9a9088; font-size: 0.6875rem; font-weight: 700; }
+  .m-stepnav__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .m-stepnav a.is-current { color: #3a302a; font-weight: 700; }
+  .m-stepnav a.is-current .m-stepnav__n { background: #c2652a; border-color: #c2652a; color: #ffffff; }
+  .m-stepnav a.is-done .m-stepnav__n { background: #fbe8d8; border-color: #c2652a; color: #8a4518; }
+  .m-stepnav a:focus-visible { outline: 2px solid #c2652a; outline-offset: -2px; border-radius: 8px; }
+
+  .m-stepnav--bottom { inset-block-end: 0; height: calc(var(--m-bottom-nav-h) + env(safe-area-inset-bottom));
+    padding-block-end: env(safe-area-inset-bottom); box-shadow: 0 -1px 8px rgb(58 48 42 / 0.08); }
+  .m-stepnav--bottom a { flex-direction: column; gap: 0.125rem; font-size: 0.6875rem; }
+
+  .m-stepnav--top { inset-block-start: var(--m-header-h); height: var(--m-topbar-h); box-shadow: 0 1px 6px rgb(58 48 42 / 0.06); }
+  .m-stepnav--top .m-stepnav__label { display: none; }
+  .m-stepnav--top a.is-current .m-stepnav__label { display: inline; }
+  .m-stepnav--top a { min-height: var(--m-topbar-h); }
+}
+@media (max-width: 379px) {
+  .m-stepnav--bottom .m-stepnav__label { display: none; }
+  .m-stepnav--bottom a.is-current .m-stepnav__label { display: inline; }
+}
